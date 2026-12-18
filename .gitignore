@@ -1,0 +1,6 @@
+# Arquivos gerados pela compilacao e pelo uso: nao vao para o GitHub
+dist/
+release/
+*.ini
+*.log
+installer/teste.ps1
