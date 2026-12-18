@@ -64,8 +64,6 @@ powershell -ExecutionPolicy Bypass -File build.ps1      # builds dist\Deckline.e
 powershell -ExecutionPolicy Bypass -File release.ps1    # builds the installer and the zip in release\
 ```
 
-The demo video lives in the `demo` folder (needs Node.js): `npm install`, then `npm run mp4`.
-
 ---
 
 ## Português
@@ -119,8 +117,6 @@ Não precisa instalar nada: o compilador já vem no Windows.
 powershell -ExecutionPolicy Bypass -File build.ps1      # gera dist\Deckline.exe
 powershell -ExecutionPolicy Bypass -File release.ps1    # gera o instalador e o zip em release\
 ```
-
-O vídeo de demonstração fica na pasta `demo` (precisa do Node.js): `npm install` e depois `npm run mp4`.
 
 ---
 
