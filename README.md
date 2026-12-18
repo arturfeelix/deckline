@@ -1,72 +1,24 @@
 # Deckline
 
-**[Português](#português) · [English](#english)**
+**[English](#english) · [Português](#português)**
 
-![Demonstração do Deckline / Deckline demo](docs/demo.gif)
+![Deckline demo / Demonstração do Deckline](docs/demo.gif)
 
-🎬 [Ver em alta qualidade (MP4)](docs/demo.mp4) · [Watch in high quality (MP4)](docs/demo.mp4) — *animação ilustrativa, feita com [Remotion](https://www.remotion.dev) / illustrative animation, made with Remotion*
+🎬 [Watch in high quality (MP4)](docs/demo.mp4) · [Ver em alta qualidade (MP4)](docs/demo.mp4) — *illustrative animation / animação ilustrativa*
 
-> 🤖 **Este projeto foi feito inteiramente com inteligência artificial.** Todo o código, os testes e os textos foram escritos pelo Claude (Anthropic), guiados por uma pessoa que não programa.
->
 > 🤖 **This project was made entirely with artificial intelligence.** All the code, testing and text were written by Claude (Anthropic), guided by a person who does not code.
-
----
-
-## Português
-
-Uma barra pequena e leve para o Windows, que fica em cima da barra de tarefas ou solta na tela e mostra o que importa no dia a dia.
-
-### O que ela faz
-
-- **Desempenho:** uso do processador (CPU), da placa de vídeo (GPU) e da memória (RAM), e velocidade da internet. Muda de cor quando a CPU ou a GPU esquentam.
-- **Bateria:** controles (Xbox, PlayStation, Switch Pro e 8BitDo), fones Bluetooth, fones e mouses Logitech, e aparelhos que informam a bateria pelo padrão do Windows.
-- **Som:** volume, troca da saída de som (caixa, fone) e do microfone com o scroll do mouse ou pela lista.
-- **Monitor:** brilho e troca da entrada (por exemplo, do PC para o videogame) pelo próprio monitor, sem apertar os botões dele. O monitor precisa ter a opção DDC/CI ligada.
-- **Barra de tarefas:** scroll em cima do ícone de um programa muda só o volume dele; clique do scroll fecha o programa.
-- **Área de trabalho:** clique duplo num espaço vazio esconde ou mostra os ícones.
-- **Atalhos de teclado** para volume, brilho, dispositivo de som, entrada do monitor e mostrar ou ocultar a barra.
-- **Temas** Padrão, Colorido e Drácula, nos modos claro e escuro, com idioma português ou inglês.
-- Funciona com a barra de tarefas embaixo, no topo ou nas laterais. Os itens podem ser reorganizados arrastando.
-
-### Como instalar
-
-Baixe na página de [versões (Releases)](../../releases/latest) uma das duas opções:
-
-| Arquivo | Para quem |
-|---|---|
-| `Deckline-x.y.z-Setup.exe` | Instalação normal. Cria atalho no menu Iniciar e aparece em "Adicionar ou remover programas". Não pede administrador. |
-| `Deckline-x.y.z-portatil.zip` | Versão portátil. Descompacte onde quiser e abra o `Deckline.exe`. As configurações ficam na mesma pasta. |
-
-**Aviso do Windows:** como o programa não tem assinatura digital paga, o Windows pode mostrar "O Windows protegeu o computador". Clique em **Mais informações** e depois em **Executar assim mesmo**.
-
-**Requisitos:** Windows 10 ou 11 com o .NET Framework 4.8, que já vem no Windows. Não precisa instalar mais nada.
-
-### Como usar
-
-- **Clique com o botão direito** na barra para abrir o menu: configurações, anexar à barra de tarefas, modo compacto, organizar os itens.
-- **Arraste** a barra para cima da barra de tarefas para anexá-la, ou para qualquer lugar da tela para deixá-la solta.
-- Nas **configurações** você escolhe o que aparece, o tema, o idioma e como o mouse controla cada item (scroll, clique ou do seu jeito).
-
-### Privacidade
-
-O Deckline não usa internet e não envia nenhum dado. Tudo fica no seu PC, num arquivo `Deckline.ini`.
-
-### Compilar a partir do código
-
-Não precisa instalar nada: o compilador já vem no Windows.
-
-```powershell
-powershell -ExecutionPolicy Bypass -File build.ps1      # gera dist\Deckline.exe
-powershell -ExecutionPolicy Bypass -File release.ps1    # gera o instalador e o zip em release\
-```
-
-O vídeo de demonstração fica na pasta `demo` (precisa do Node.js): `npm install` e depois `npm run mp4`.
+>
+> 🤖 **Este projeto foi feito inteiramente com inteligência artificial.** Todo o código, os testes e os textos foram escritos pelo Claude (Anthropic), guiados por uma pessoa que não programa.
 
 ---
 
 ## English
 
-A small, light bar for Windows that sits on the taskbar or floats on the screen and shows what matters day to day.
+A quick-access bar for Windows that sits on the taskbar or floats on the screen, putting everyday controls and info one scroll away.
+
+### Why Deckline exists
+
+Deckline was made to give **faster, more accessible control** over things Windows hides across several menus: volume, sound output, microphone, monitor brightness and input, and device batteries. Everything is one gesture away, right on the taskbar: **just hover and scroll the mouse wheel**, or use a click or a keyboard shortcut. Fewer clicks, fewer windows, less searching.
 
 ### What it does
 
@@ -116,8 +68,64 @@ The demo video lives in the `demo` folder (needs Node.js): `npm install`, then `
 
 ---
 
-## Licença / License
+## Português
 
-**PT:** Código aberto sob a licença [GPL-3.0](LICENSE). Você pode usar, estudar, mudar e compartilhar; quem distribuir uma versão modificada precisa abrir o código dela também, com a mesma licença.
+Uma barra pequena e leve para o Windows, que fica em cima da barra de tarefas ou solta na tela e mostra o que importa no dia a dia.
+
+### Por que o Deckline existe
+
+O Deckline foi feito para dar **acesso mais rápido e acessível** a coisas que no Windows ficam escondidas em vários menus: volume, saída de som, microfone, brilho e entrada do monitor, bateria dos aparelhos. Tudo fica a um gesto de distância, direto na barra de tarefas: **é só passar o mouse e rolar o scroll**, ou usar um clique ou um atalho de teclado. Menos cliques, menos janelas e menos procura.
+
+### O que ela faz
+
+- **Desempenho:** uso do processador (CPU), da placa de vídeo (GPU) e da memória (RAM), e velocidade da internet. Muda de cor quando a CPU ou a GPU esquentam.
+- **Bateria:** controles (Xbox, PlayStation, Switch Pro e 8BitDo), fones Bluetooth, fones e mouses Logitech, e aparelhos que informam a bateria pelo padrão do Windows.
+- **Som:** volume, troca da saída de som (caixa, fone) e do microfone com o scroll do mouse ou pela lista.
+- **Monitor:** brilho e troca da entrada (por exemplo, do PC para o videogame) pelo próprio monitor, sem apertar os botões dele. O monitor precisa ter a opção DDC/CI ligada.
+- **Barra de tarefas:** scroll em cima do ícone de um programa muda só o volume dele; clique do scroll fecha o programa.
+- **Área de trabalho:** clique duplo num espaço vazio esconde ou mostra os ícones.
+- **Atalhos de teclado** para volume, brilho, dispositivo de som, entrada do monitor e mostrar ou ocultar a barra.
+- **Temas** Padrão, Colorido e Drácula, nos modos claro e escuro, com idioma português ou inglês.
+- Funciona com a barra de tarefas embaixo, no topo ou nas laterais. Os itens podem ser reorganizados arrastando.
+
+### Como instalar
+
+Baixe na página de [versões (Releases)](../../releases/latest) uma das duas opções:
+
+| Arquivo | Para quem |
+|---|---|
+| `Deckline-x.y.z-Setup.exe` | Instalação normal. Cria atalho no menu Iniciar e aparece em "Adicionar ou remover programas". Não pede administrador. |
+| `Deckline-x.y.z-portatil.zip` | Versão portátil. Descompacte onde quiser e abra o `Deckline.exe`. As configurações ficam na mesma pasta. |
+
+**Aviso do Windows:** como o programa não tem assinatura digital paga, o Windows pode mostrar "O Windows protegeu o computador". Clique em **Mais informações** e depois em **Executar assim mesmo**.
+
+**Requisitos:** Windows 10 ou 11 com o .NET Framework 4.8, que já vem no Windows. Não precisa instalar mais nada.
+
+### Como usar
+
+- **Clique com o botão direito** na barra para abrir o menu: configurações, anexar à barra de tarefas, modo compacto, organizar os itens.
+- **Arraste** a barra para cima da barra de tarefas para anexá-la, ou para qualquer lugar da tela para deixá-la solta.
+- Nas **configurações** você escolhe o que aparece, o tema, o idioma e como o mouse controla cada item (scroll, clique ou do seu jeito).
+
+### Privacidade
+
+O Deckline não usa internet e não envia nenhum dado. Tudo fica no seu PC, num arquivo `Deckline.ini`.
+
+### Compilar a partir do código
+
+Não precisa instalar nada: o compilador já vem no Windows.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File build.ps1      # gera dist\Deckline.exe
+powershell -ExecutionPolicy Bypass -File release.ps1    # gera o instalador e o zip em release\
+```
+
+O vídeo de demonstração fica na pasta `demo` (precisa do Node.js): `npm install` e depois `npm run mp4`.
+
+---
+
+## License / Licença
 
 **EN:** Open source under the [GPL-3.0](LICENSE) license. You can use, study, change and share it; anyone who distributes a modified version must also release its source code under the same license.
+
+**PT:** Código aberto sob a licença [GPL-3.0](LICENSE). Você pode usar, estudar, mudar e compartilhar; quem distribuir uma versão modificada precisa abrir o código dela também, com a mesma licença.

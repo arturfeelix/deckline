@@ -1,7 +1,7 @@
 {
   "name": "deckline-demo",
   "private": true,
-  "description": "Video de demonstracao do Deckline, feito com Remotion",
+  "description": "Video de demonstracao do Deckline",
   "scripts": {
     "studio": "remotion studio src/index.jsx",
     "mp4": "remotion render src/index.jsx Demo out/deckline-demo.mp4 --codec h264 --crf 20"
