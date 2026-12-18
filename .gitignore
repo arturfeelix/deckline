@@ -4,3 +4,5 @@ release/
 *.ini
 *.log
 installer/teste.ps1
+demo/node_modules/
+demo/out/

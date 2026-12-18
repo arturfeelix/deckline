@@ -2,6 +2,10 @@
 
 **[Português](#português) · [English](#english)**
 
+![Demonstração do Deckline / Deckline demo](docs/demo.gif)
+
+🎬 [Ver em alta qualidade (MP4)](docs/demo.mp4) · [Watch in high quality (MP4)](docs/demo.mp4) — *animação ilustrativa, feita com [Remotion](https://www.remotion.dev) / illustrative animation, made with Remotion*
+
 > 🤖 **Este projeto foi feito inteiramente com inteligência artificial.** Todo o código, os testes e os textos foram escritos pelo Claude (Anthropic), guiados por uma pessoa que não programa.
 >
 > 🤖 **This project was made entirely with artificial intelligence.** All the code, testing and text were written by Claude (Anthropic), guided by a person who does not code.
@@ -56,6 +60,8 @@ powershell -ExecutionPolicy Bypass -File build.ps1      # gera dist\Deckline.exe
 powershell -ExecutionPolicy Bypass -File release.ps1    # gera o instalador e o zip em release\
 ```
 
+O vídeo de demonstração fica na pasta `demo` (precisa do Node.js): `npm install` e depois `npm run mp4`.
+
 ---
 
 ## English
@@ -105,6 +111,8 @@ Nothing to install: the compiler already comes with Windows.
 powershell -ExecutionPolicy Bypass -File build.ps1      # builds dist\Deckline.exe
 powershell -ExecutionPolicy Bypass -File release.ps1    # builds the installer and the zip in release\
 ```
+
+The demo video lives in the `demo` folder (needs Node.js): `npm install`, then `npm run mp4`.
 
 ---
 

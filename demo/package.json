@@ -1,0 +1,15 @@
+{
+  "name": "deckline-demo",
+  "private": true,
+  "description": "Video de demonstracao do Deckline, feito com Remotion",
+  "scripts": {
+    "studio": "remotion studio src/index.jsx",
+    "mp4": "remotion render src/index.jsx Demo out/deckline-demo.mp4 --codec h264 --crf 20"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.550",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.550"
+  }
+}
