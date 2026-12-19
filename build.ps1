@@ -42,7 +42,7 @@ if (-not (Test-Path $ico)) {
 }
 
 $refs = 'PresentationFramework', 'PresentationCore', 'WindowsBase', 'UIAutomationClient', 'UIAutomationTypes' | ForEach-Object { "/r:$fw\WPF\$_.dll" }
-$refs += 'System.Xaml', 'System', 'System.Core', 'System.Management' | ForEach-Object { "/r:$fw\$_.dll" }
+$refs += 'System.Xaml', 'System', 'System.Core', 'System.Management', 'System.Web.Extensions', 'System.IO.Compression', 'System.IO.Compression.FileSystem' | ForEach-Object { "/r:$fw\$_.dll" }
 $files = Get-ChildItem $src -Filter *.cs | ForEach-Object FullName
 
 & "$fw\csc.exe" /nologo /codepage:65001 /target:winexe /platform:x64 /optimize+ /warn:3 "/out:$out\Deckline.exe" `

@@ -4,13 +4,15 @@ using System.Diagnostics;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Automation;
 
 namespace Deckline
 {
     // Mouse em cima de um programa da barra de tarefas. Clique do scroll: fecha (com Alt, forca o encerramento).
-    // Girar o scroll: volume so daquele programa.
+    // Girar o scroll: volume so daquele programa. Fora dos programas (ou com o volume por programa desligado),
+    // a barra pode mudar o volume geral ou o brilho, conforme a parte dela: comeco, meio ou fim.
     // O gancho de mouse so existe com o cursor perto da barra de tarefas, entao jogos e o resto do uso nao pagam nada.
     // Com Ctrl ou Shift o clique segue para o Windows, que abre outra janela do programa.
     static class TaskbarMouse
@@ -48,16 +50,19 @@ namespace Deckline
         const int Near = 200;                       // pixels de antecedencia para ligar o gancho
         static readonly UIntPtr Ours = new UIntPtr(0x57424152);
         static Thread thread; static uint tid; static HookProc proc; static IntPtr hook;
-        static volatile bool close, force, volume; static bool swallowUp; static int busy;
+        static volatile bool close, force, volume, areas; static bool swallowUp; static int busy;
         static int wheel, wheelX, wheelY; static readonly AutoResetEvent turned = new AutoResetEvent(false);
         // volume novo, retangulo do icone e da barra de tarefas (fora da thread da interface)
         public static Action<int, System.Windows.Rect, RECT> VolumeChanged = delegate { };
         public static Action<string> Notify = delegate { };
+        // scroll numa parte da barra: o que fazer ("vol" ou "brilho"), degraus, ponto do mouse e retangulo da barra
+        public static Action<string, int, POINT, RECT> AreaScrolled = delegate { };
 
         public static void Apply()
         {
             close = Config.Bool("tarefas.fechar", false); volume = Config.Bool("tarefas.volume", false);
-            bool on = close || volume;
+            areas = Config.Bool("tarefas.areas", false);
+            bool on = close || volume || areas;
             force = Config.Bool("tarefas.forcar", true);
             if (on && thread == null)
             {
@@ -117,7 +122,7 @@ namespace Deckline
         static IntPtr OnMouse(int code, IntPtr w, IntPtr l)
         {
             int msg = w.ToInt32();
-            if (code >= 0 && msg == 0x20A && volume && !Held(0x10) && !Held(0x11) && !Held(0x12))
+            if (code >= 0 && msg == 0x20A && (volume || areas) && !Held(0x10) && !Held(0x11) && !Held(0x12))
             {
                 var p = new POINT { X = Marshal.ReadInt32(l), Y = Marshal.ReadInt32(l, 4) };
                 if (IsTaskbar(GetAncestor(WindowFromPoint(p), 2)))
@@ -162,8 +167,9 @@ namespace Deckline
 
         static void VolumeLoop(bool[] quit)
         {
-            // O programa sob o cursor e guardado por alguns segundos: so o primeiro giro paga a procura
-            var rect = System.Windows.Rect.Empty; List<ISimpleAudioVolume> sessions = null; int found = 0;
+            // Os botoes da barra sao lidos uma vez e valem por um instante; o som do programa sob o cursor, por alguns segundos
+            List<Spot> spots = null; int read = 0; IntPtr readBar = IntPtr.Zero;
+            string soundId = null; List<ISimpleAudioVolume> sessions = null; int found = 0;
             while (true)
             {
                 turned.WaitOne(1000); if (quit[0]) return;
@@ -174,20 +180,50 @@ namespace Deckline
                 {
                     var p = new POINT { X = wheelX, Y = wheelY };
                     IntPtr bar = GetAncestor(WindowFromPoint(p), 2); if (!IsTaskbar(bar)) continue;
-                    if (sessions == null || !rect.Contains(p.X, p.Y) || unchecked(Environment.TickCount - found) > (sessions.Count == 0 ? 1500 : 5000))
-                    {
-                        string id, name; bool shared; sessions = null;
-                        if (!ButtonAt(bar, p, out id, out name, out shared, out rect)) continue;
-                        sessions = AppVolume.SessionsOf(id); found = Environment.TickCount;
-                    }
-                    if (sessions.Count == 0) continue;                  // sem som: nao faz nada
-                    int v = AppVolume.Step(sessions, n * Config.Step);
-                    if (v < 0) { sessions = null; continue; }
+                    if (spots == null || bar != readBar || unchecked(Environment.TickCount - read) > 2000) { spots = Buttons(bar); read = Environment.TickCount; readBar = bar; }
+                    Spot s = spots.FirstOrDefault(x => x.Rect.Contains(p.X, p.Y));
                     RECT r; Native.GetWindowRect(bar, out r);
-                    VolumeChanged(v, rect, r);
+                    bool app = s != null && (s.Raw.StartsWith("Appid: ") || (Environment.OSVersion.Version.Build < 22000 && Native.ClassOf(WindowFromPoint(p)) == "MSTaskListWClass"));
+                    if (volume && app)
+                    {
+                        if (sessions == null || soundId != s.Id || unchecked(Environment.TickCount - found) > (sessions.Count == 0 ? 1500 : 5000))
+                        {
+                            sessions = AppVolume.SessionsOf(s.Id); soundId = s.Id; found = Environment.TickCount;
+                        }
+                        if (sessions.Count == 0) continue;              // sem som: nao faz nada
+                        int v = AppVolume.Step(sessions, n * Config.Step);
+                        if (v < 0) { sessions = null; continue; }
+                        VolumeChanged(v, s.Rect, r);
+                        continue;
+                    }
+                    // O icone de volume do Windows ja muda o volume com o scroll ("Volume ...: 40%"): nao muda duas vezes
+                    if (s != null && s.Raw == "SystemTrayIcon" && Regex.IsMatch(s.Name, @"\d\s*%\s*$")) continue;
+                    if (areas) Area(r, p, n);
                 }
-                catch (Exception ex) { sessions = null; App.Log(ex); }
+                catch (Exception ex) { sessions = null; spots = null; App.Log(ex); }
             }
+        }
+
+        // Comeco, meio ou fim da barra de tarefas (esquerda, centro e direita; em pe, cima, meio e baixo)
+        public static string AreaAt(RECT bar, POINT p)
+        {
+            bool tall = bar.W < bar.H;
+            double at = tall ? (p.Y - bar.T) / (double)Math.Max(1, bar.H) : (p.X - bar.L) / (double)Math.Max(1, bar.W);
+            return at < 1 / 3.0 ? "inicio" : at < 2 / 3.0 ? "meio" : "fim";
+        }
+        public static string AreaAction(string area) { return Config.Get("tarefas.area." + area, area == "inicio" ? "brilho" : area == "fim" ? "vol" : "nada"); }
+        public static bool AreasOn { get { return Config.Bool("tarefas.areas", false); } }
+
+        public static void Area(RECT bar, POINT p, int n)
+        {
+            string what = AreaAction(AreaAt(bar, p));
+            if (what == "vol" || what == "brilho") AreaScrolled(what, n, p, bar);
+        }
+
+        public static bool Upright()
+        {
+            RECT r; IntPtr h = Native.FindWindow("Shell_TrayWnd", null);
+            return h != IntPtr.Zero && Native.GetWindowRect(h, out r) && r.W < r.H;
         }
 
         static void StartSta(this Thread t) { t.SetApartmentState(ApartmentState.STA); t.Start(); }
@@ -249,24 +285,33 @@ namespace Deckline
             catch (ArgumentException) { return false; }
         }
 
-        static bool ButtonAt(IntPtr bar, POINT p, out string id, out string name, out bool shared, out System.Windows.Rect rect)
+        class Spot { public string Id, Raw, Name; public System.Windows.Rect Rect; }
+
+        static List<Spot> Buttons(IntPtr bar)
         {
-            id = name = ""; shared = false; rect = System.Windows.Rect.Empty;
             var want = new CacheRequest { AutomationElementMode = AutomationElementMode.None };
             want.Add(AutomationElement.AutomationIdProperty); want.Add(AutomationElement.NameProperty); want.Add(AutomationElement.BoundingRectangleProperty);
             AutomationElement root = AutomationElement.FromHandle(bar);      // fora do cache: dentro dele viria sem referencia
             AutomationElementCollection all;
             using (want.Activate())
                 all = root.FindAll(TreeScope.Descendants, new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button));
-            var ids = new List<string>();
+            var l = new List<Spot>();
             foreach (AutomationElement e in all)
             {
-                string a = e.Cached.AutomationId; if (a.StartsWith("Appid: ")) a = a.Substring(7);
-                ids.Add(a);
-                if (a.Length > 0 && e.Cached.BoundingRectangle.Contains(p.X, p.Y)) { id = a; name = e.Cached.Name; rect = e.Cached.BoundingRectangle; }
+                string raw = e.Cached.AutomationId, a = raw.StartsWith("Appid: ") ? raw.Substring(7) : raw;
+                l.Add(new Spot { Id = a, Raw = raw, Name = e.Cached.Name ?? "", Rect = e.Cached.BoundingRectangle });
             }
+            return l;
+        }
+
+        static bool ButtonAt(IntPtr bar, POINT p, out string id, out string name, out bool shared, out System.Windows.Rect rect)
+        {
+            id = name = ""; shared = false; rect = System.Windows.Rect.Empty;
+            List<Spot> all = Buttons(bar);
+            foreach (Spot e in all)
+                if (e.Id.Length > 0 && e.Rect.Contains(p.X, p.Y)) { id = e.Id; name = e.Name; rect = e.Rect; }
             string hit = id;
-            shared = ids.Count(x => x == hit) > 1;
+            shared = all.Count(x => x.Id == hit) > 1;
             return id.Length > 0;
         }
 

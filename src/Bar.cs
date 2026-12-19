@@ -58,6 +58,19 @@ namespace Deckline
                 Rebuild();
             };
             SizeChanged += delegate { if (!dragging) Place(); };
+            // Anexada: scroll num item sem funcao propria (CPU, memoria, internet...) segue a parte da barra de tarefas
+            int areaAcc = 0;
+            MouseWheel += delegate(object s, MouseWheelEventArgs e)
+            {
+                if (e.Handled || !docked || Arranging || !TaskbarMouse.AreasOn) return;
+                if ((Native.GetAsyncKeyState(0x10) & 0x8000) != 0 || (Native.GetAsyncKeyState(0x11) & 0x8000) != 0 || (Native.GetAsyncKeyState(0x12) & 0x8000) != 0) return;
+                e.Handled = true;
+                areaAcc += e.Delta; int k = areaAcc / 120; areaAcc %= 120; if (k == 0) return;
+                POINT p; RECT tb; IntPtr t = Native.FindWindow("Shell_TrayWnd", null);
+                if (!Native.GetCursorPos(out p) || t == IntPtr.Zero || !Native.GetWindowRect(t, out tb)) return;
+                string what = TaskbarMouse.AreaAction(TaskbarMouse.AreaAt(tb, p));
+                if (what == "vol" || what == "brilho") app.ScrollArea(what, k, p, tb);
+            };
             PreviewMouseLeftButtonDown += delegate(object s, MouseButtonEventArgs e) { if (Arranging && StartMove(e)) return; pressed = true; dragging = false; Native.GetCursorPos(out downAt); Native.GetWindowRect(hwnd, out downRect); };
             PreviewMouseMove += OnDrag; PreviewMouseMove += OnMove;
             PreviewMouseLeftButtonUp += delegate(object s, MouseButtonEventArgs e)
@@ -379,6 +392,7 @@ namespace Deckline
             b.MouseLeave += delegate { b.Background = Brushes.Transparent; };
             if (tip.Length > 0) b.ToolTip = tip;
             ToolTipService.SetInitialShowDelay(b, 700);
+            b.ToolTipClosing += delegate { app.TrimSoon(); };         // a dica montada fica na memoria se ninguem devolver
             // Fora da barra: em cima (sem espaco, embaixo) ou, em pe, do lado que da para a tela
             ToolTipService.SetPlacement(b, !vertical ? System.Windows.Controls.Primitives.PlacementMode.Top : OnRight ? System.Windows.Controls.Primitives.PlacementMode.Left : System.Windows.Controls.Primitives.PlacementMode.Right);
             if (vertical) ToolTipService.SetHorizontalOffset(b, OnRight ? -4 : 4); else ToolTipService.SetVerticalOffset(b, -4);
@@ -655,7 +669,7 @@ namespace Deckline
         public void Tick()
         {
             bool fs = Config.Bool("ocultar.telacheia", true) && Native.FullscreenOver(hwnd);
-            if (fs != hiddenByFullscreen) { hiddenByFullscreen = fs; ApplyVisibility(); }
+            if (fs != hiddenByFullscreen) { hiddenByFullscreen = fs; ApplyVisibility(); app.TrimSoon(); }
             if (!IsVisible || dragging) return;
             if (gpu != null) app.Gpu.Update();
             if (cpu != null || gpu != null) app.Temps.Update();

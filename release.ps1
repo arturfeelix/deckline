@@ -27,21 +27,21 @@ Remove-Item $tmp -ErrorAction SilentlyContinue
 if (-not $ok) { throw 'O instalador nao compilou.' }
 
 # 3. A versao portatil: so copiar a pasta e abrir
-$portable = Join-Path $out 'portatil'
+$portable = Join-Path $out 'portable'
 New-Item -ItemType Directory $portable | Out-Null
 Copy-Item "$dist\Deckline.exe", "$dist\Deckline.exe.config" $portable
 @"
-Deckline $version - versao portatil / portable version
-
-PT: Descompacte esta pasta onde quiser e abra o Deckline.exe. As configuracoes
-ficam no arquivo Deckline.ini, nesta mesma pasta. Para remover, desligue
-"Abrir junto com o Windows" nas configuracoes e apague a pasta.
+Deckline $version - portable version / versao portatil
 
 EN: Unzip this folder anywhere and open Deckline.exe. Settings are saved in
 Deckline.ini, in this same folder. To remove it, turn off "Start with Windows"
 in the settings and delete the folder.
-"@ | Set-Content (Join-Path $portable 'LEIA-ME.txt') -Encoding UTF8
-$zip = Join-Path $out "Deckline-$version-portatil.zip"
+
+PT: Descompacte esta pasta onde quiser e abra o Deckline.exe. As configuracoes
+ficam no arquivo Deckline.ini, nesta mesma pasta. Para remover, desligue
+"Abrir junto com o Windows" nas configuracoes e apague a pasta.
+"@ | Set-Content (Join-Path $portable 'README.txt') -Encoding UTF8
+$zip = Join-Path $out "Deckline-$version-portable.zip"
 Compress-Archive -Path "$portable\*" -DestinationPath $zip
 Remove-Item $portable -Recurse -Force
 

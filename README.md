@@ -26,10 +26,11 @@ Deckline was made to give **faster, more accessible control** over things Window
 - **Battery:** controllers (Xbox, PlayStation, Switch Pro and 8BitDo), Bluetooth headphones, Logitech headsets and mice, and devices that report their battery through the Windows standard.
 - **Sound:** volume, and switching the sound output (speakers, headphones) and microphone with the mouse wheel or from a list.
 - **Monitor:** brightness and input switching (for example, from the PC to a game console) through the monitor itself, without pressing its buttons. The monitor needs DDC/CI turned on.
-- **Taskbar:** scrolling over an app's icon changes only that app's volume; middle-click closes the app.
+- **Taskbar:** scrolling over an app's icon changes only that app's volume; middle-click closes the app. Scrolling on the left, center or right of the taskbar (empty spots and the clock included) changes the main volume or the brightness: you choose for each part.
 - **Desktop:** double-clicking an empty spot hides or shows the icons.
 - **Keyboard shortcuts** for volume, brightness, sound device, monitor input and showing or hiding the bar.
 - **Themes** Standard, Colorful and Dracula, in light and dark modes, in Portuguese or English.
+- **Updates in one click:** Deckline lets you know when a new version is out, and the **Update** button does the rest.
 - Works with the taskbar at the bottom, the top or the sides. Items can be rearranged by dragging.
 
 ### How to install
@@ -39,11 +40,13 @@ Download one of the two options from the [Releases](../../releases/latest) page:
 | File | For |
 |---|---|
 | `Deckline-x.y.z-Setup.exe` | Regular install. Adds a Start menu shortcut and shows up in "Add or remove programs". No administrator needed. |
-| `Deckline-x.y.z-portatil.zip` | Portable version. Unzip it anywhere and open `Deckline.exe`. Settings stay in the same folder. |
+| `Deckline-x.y.z-portable.zip` | Portable version. Unzip it anywhere and open `Deckline.exe`. Settings stay in the same folder. |
 
 **Windows warning:** since the app has no paid digital signature, Windows may show "Windows protected your PC". Click **More info** and then **Run anyway**.
 
 **Requirements:** Windows 10 or 11 with .NET Framework 4.8, which already comes with Windows. Nothing else to install.
+
+**Updating:** from version 1.1.0 on, Deckline updates itself: open the settings, **General → Updates**, and click **Update**. See what changed in each version in the [changelog](CHANGELOG.md).
 
 ### How to use
 
@@ -53,7 +56,7 @@ Download one of the two options from the [Releases](../../releases/latest) page:
 
 ### Privacy
 
-Deckline does not use the internet and sends no data. Everything stays on your PC, in a `Deckline.ini` file.
+Deckline sends no data about you. It only goes online to ask GitHub, once a day, whether there is a new version (you can turn this off in the settings), and to download it when you click **Update**. Your settings stay on your PC, in a `Deckline.ini` file.
 
 ### Building from source
 
@@ -68,7 +71,7 @@ powershell -ExecutionPolicy Bypass -File release.ps1    # builds the installer a
 
 ## Português
 
-Uma barra pequena e leve para o Windows, que fica em cima da barra de tarefas ou solta na tela e mostra o que importa no dia a dia.
+Uma barra de acesso rápido para o Windows, que fica em cima da barra de tarefas ou solta na tela e deixa os controles e as informações do dia a dia a um scroll de distância.
 
 ### Por que o Deckline existe
 
@@ -80,10 +83,11 @@ O Deckline foi feito para dar **acesso mais rápido e acessível** a coisas que 
 - **Bateria:** controles (Xbox, PlayStation, Switch Pro e 8BitDo), fones Bluetooth, fones e mouses Logitech, e aparelhos que informam a bateria pelo padrão do Windows.
 - **Som:** volume, troca da saída de som (caixa, fone) e do microfone com o scroll do mouse ou pela lista.
 - **Monitor:** brilho e troca da entrada (por exemplo, do PC para o videogame) pelo próprio monitor, sem apertar os botões dele. O monitor precisa ter a opção DDC/CI ligada.
-- **Barra de tarefas:** scroll em cima do ícone de um programa muda só o volume dele; clique do scroll fecha o programa.
+- **Barra de tarefas:** scroll em cima do ícone de um programa muda só o volume dele; clique do scroll fecha o programa. Scroll na esquerda, no centro ou na direita da barra de tarefas (inclusive nos espaços vazios e no relógio) muda o volume geral ou o brilho: você escolhe para cada parte.
 - **Área de trabalho:** clique duplo num espaço vazio esconde ou mostra os ícones.
 - **Atalhos de teclado** para volume, brilho, dispositivo de som, entrada do monitor e mostrar ou ocultar a barra.
 - **Temas** Padrão, Colorido e Drácula, nos modos claro e escuro, com idioma português ou inglês.
+- **Atualização com um clique:** o Deckline avisa quando sai uma versão nova, e o botão **Atualizar** faz o resto.
 - Funciona com a barra de tarefas embaixo, no topo ou nas laterais. Os itens podem ser reorganizados arrastando.
 
 ### Como instalar
@@ -93,11 +97,13 @@ Baixe na página de [versões (Releases)](../../releases/latest) uma das duas op
 | Arquivo | Para quem |
 |---|---|
 | `Deckline-x.y.z-Setup.exe` | Instalação normal. Cria atalho no menu Iniciar e aparece em "Adicionar ou remover programas". Não pede administrador. |
-| `Deckline-x.y.z-portatil.zip` | Versão portátil. Descompacte onde quiser e abra o `Deckline.exe`. As configurações ficam na mesma pasta. |
+| `Deckline-x.y.z-portable.zip` | Versão portátil. Descompacte onde quiser e abra o `Deckline.exe`. As configurações ficam na mesma pasta. |
 
 **Aviso do Windows:** como o programa não tem assinatura digital paga, o Windows pode mostrar "O Windows protegeu o computador". Clique em **Mais informações** e depois em **Executar assim mesmo**.
 
 **Requisitos:** Windows 10 ou 11 com o .NET Framework 4.8, que já vem no Windows. Não precisa instalar mais nada.
+
+**Atualizar:** a partir da versão 1.1.0, o Deckline se atualiza sozinho: abra as configurações, **Geral → Atualizações**, e clique em **Atualizar**. Veja o que mudou em cada versão no [histórico de versões](CHANGELOG.md).
 
 ### Como usar
 
@@ -107,7 +113,7 @@ Baixe na página de [versões (Releases)](../../releases/latest) uma das duas op
 
 ### Privacidade
 
-O Deckline não usa internet e não envia nenhum dado. Tudo fica no seu PC, num arquivo `Deckline.ini`.
+O Deckline não envia nenhum dado seu. Ele só usa a internet para perguntar ao GitHub, uma vez por dia, se tem versão nova (dá para desligar nas configurações), e para baixá-la quando você clica em **Atualizar**. As suas configurações ficam no seu PC, num arquivo `Deckline.ini`.
 
 ### Compilar a partir do código
 

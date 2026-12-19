@@ -151,6 +151,8 @@ namespace Deckline
         [DllImport("user32")] static extern IntPtr GetAncestor(IntPtr h, uint f);
 
         readonly TextBlock icon, pct; readonly Border fill; readonly DispatcherTimer hide, follow;
+        public Action Gone = delegate { };          // o aviso sumiu: hora de devolver a memoria que ele usou
+        bool plain;                                 // scroll num espaco da barra: nao ha previa de janela para desviar
         Rect button; RECT bar;
         // Altura que a previa do Windows ocupa (-1 = ainda nao vista) e as leituras que confirmam que ela parou de se mexer
         int edge = -1, tallest = -1, reading, steady; bool seen;
@@ -176,7 +178,8 @@ namespace Deckline
             hide = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1200) };
             hide.Tick += delegate { hide.Stop(); follow.Stop(); Hide();
                 // O mouse ficou no icone o tempo todo e nada abriu: previas desligadas neste PC, o aviso pode ficar embaixo
-                POINT p; if (!seen && Native.GetCursorPos(out p) && button.Contains(p.X, p.Y)) { tallest = 0; heights.Clear(); }
+                POINT p; if (!plain && !seen && Native.GetCursorPos(out p) && button.Contains(p.X, p.Y)) { tallest = 0; heights.Clear(); }
+                Gone();
             };
             // A previa costuma abrir depois do primeiro giro: acompanha enquanto o aviso estiver na tela
             follow = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(40) };
@@ -189,8 +192,20 @@ namespace Deckline
             };
         }
 
+        // Volume geral ou brilho: o aviso fica logo acima (ou ao lado) da barra, na altura do mouse
+        public void Level(int v, string glyph, POINT at, RECT taskbar)
+        {
+            v = Math.Max(0, Math.Min(100, v));
+            Ui.Put(this.icon, glyph); Ui.Put(pct, v + "%"); fill.Width = Track * v / 100;
+            plain = true; vertical = taskbar.W < taskbar.H; bar = taskbar; button = new Rect(at.X, at.Y, 1, 1);
+            if (!IsVisible) Show();
+            UpdateLayout(); PlaceTip();
+            hide.Stop(); hide.Start(); follow.Stop();
+        }
+
         public void Say(int v, Rect icon, RECT taskbar)
         {
+            if (plain) { plain = false; steady = 0; }
             Ui.Put(this.icon, Ui.VolumeGlyph(v, false)); Ui.Put(pct, v + "%"); fill.Width = Track * v / 100;
             if (!IsVisible) seen = false;
             bool tall = taskbar.W < taskbar.H; double key = tall ? icon.Top : icon.Left;
@@ -214,10 +229,10 @@ namespace Deckline
                 int midY = (int)(button.Top + button.Height / 2);
                 RECT mv = Native.InfoOf(Native.MonitorFromPoint(new POINT { X = (bar.L + bar.R) / 2, Y = midY }, 2)).rcMonitor;
                 bool right = bar.L - w - 8 < mv.L;      // barra na esquerda: tudo abre para a direita
-                int rv = SideReach(midY, right, mv);
+                int rv = plain ? 0 : SideReach(midY, right, mv);
                 steady = rv == reading ? steady + 1 : 0; reading = rv;
                 if (rv > 0) { seen = true; if (steady >= 2) { edge = heights[Key] = rv; tallest = Math.Max(tallest, rv); } }
-                int gv = (edge >= 0 ? edge : (int)(300 * sc)) + 8;
+                int gv = plain ? 8 : (edge >= 0 ? edge : (int)(300 * sc)) + 8;
                 int xv = right ? Math.Min(mv.R - w - 8, bar.R + gv) : Math.Max(mv.L + 8, bar.L - gv - w);
                 int yv = Math.Max(mv.T + 8, Math.Min(mv.B - h - 8, midY - h / 2));
                 Native.SetWindowPos(new WindowInteropHelper(this).Handle, Native.HWND_TOPMOST, xv, yv, 0, 0, Native.SWP_NOSIZE | Native.SWP_NOACTIVATE);
@@ -225,11 +240,11 @@ namespace Deckline
             }
             RECT m = Native.InfoOf(Native.MonitorFromPoint(new POINT { X = mid, Y = (bar.T + bar.B) / 2 }, 2)).rcMonitor;
             bool top = bar.T - h - 8 < m.T;             // barra de tarefas no topo: tudo abre para baixo
-            int r = PreviewReach(mid, top, m);
+            int r = plain ? 0 : PreviewReach(mid, top, m);
             steady = r == reading ? steady + 1 : 0; reading = r;
             if (r > 0) { seen = true; if (steady >= 2) { edge = heights[Key] = r; tallest = Math.Max(tallest, r); } }
             // Ja abre na altura em que a previa costuma ficar, para nao sumir atras dela nem pular
-            int gap = (edge >= 0 ? edge : (int)(205 * sc)) + 8, y = top ? Math.Min(m.B - h, bar.B + gap) : Math.Max(m.T, bar.T - gap - h);
+            int gap = plain ? 8 : (edge >= 0 ? edge : (int)(205 * sc)) + 8, y = top ? Math.Min(m.B - h, bar.B + gap) : Math.Max(m.T, bar.T - gap - h);
             int x = Math.Max(m.L + 8, Math.Min(m.R - w - 8, mid - w / 2));
             Native.SetWindowPos(new WindowInteropHelper(this).Handle, Native.HWND_TOPMOST, x, y, 0, 0, Native.SWP_NOSIZE | Native.SWP_NOACTIVATE);
         }

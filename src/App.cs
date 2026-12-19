@@ -14,7 +14,7 @@ using System.Windows.Threading;
 
 [assembly: AssemblyTitle("Deckline")]
 [assembly: AssemblyProduct("Deckline")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 
 namespace Deckline
@@ -55,6 +55,11 @@ namespace Deckline
             bool first;
             using (var mx = new Mutex(true, "Deckline.Unico", out first))
             {
+                // Logo depois de uma atualizacao a versao antiga ainda esta fechando: espera por ela
+                if (!first && args.Length > 0 && args[0] == "/atualizado")
+                {
+                    try { first = mx.WaitOne(20000); } catch (AbandonedMutexException) { first = true; }
+                }
                 if (!first) { Native.PostMessage(new IntPtr(0xFFFF), showMsg, IntPtr.Zero, IntPtr.Zero); return 0; }
                 // Desenho por software: evita carregar o driver de video (dezenas de MB) para uma janela tao pequena
                 RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
@@ -92,9 +97,18 @@ namespace Deckline
             TaskbarMouse.Notify = delegate(string s) { Dispatcher.BeginInvoke(new Action(delegate { Tray.Balloon(host.Handle, s); })); };
             TaskbarMouse.VolumeChanged = delegate(int v, Rect icon, RECT tb)
             {
-                Dispatcher.BeginInvoke(new Action(delegate { if (volumeTip == null) volumeTip = new VolumeTip(); volumeTip.Say(v, icon, tb); }));
+                Dispatcher.BeginInvoke(new Action(delegate { Tip().Say(v, icon, tb); }));
+            };
+            TaskbarMouse.AreaScrolled = delegate(string what, int n, POINT at, RECT tb)
+            {
+                Dispatcher.BeginInvoke(new Action(delegate { ScrollArea(what, n, at, tb); }));
             };
             TaskbarMouse.Apply();
+            Updater.Post = delegate(Action a) { Dispatcher.BeginInvoke(a); };
+            Updater.Quit = Quit;
+            Updater.Changed = UpdateChanged;
+            string updated = Updater.AfterUpdate();
+            if (updated != null) Tray.Balloon(host.Handle, updated);
             timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1) };
             timer.Tick += delegate { Tick(); };
             timer.Start();
@@ -121,6 +135,10 @@ namespace Deckline
         {
             if (Displays.Away) return;
             Stats.Update();
+            // Rede de seguranca: o que escapar dos enxugamentos de sempre e devolvido a cada 10 minutos
+            if (++sinceTrim >= 600) { sinceTrim = 0; TrimSoon(); }
+            // Versao nova: a primeira olhada um minuto e meio depois de abrir, depois de hora em hora (o GitHub so e consultado uma vez por dia)
+            if (++updateTicks == 90 || updateTicks % 3600 == 0) Updater.Maybe();
             if (refreshDisplaysIn > 0 && --refreshDisplaysIn == 0) Displays.Refresh();
             bar.Tick();
             if (Displays.AnyAway && Environment.TickCount / 1000 % 5 == 0) Displays.RefreshValues();
@@ -146,6 +164,7 @@ namespace Deckline
                 if (e == 0x203) { trayClick.Stop(); ignoreTrayUp = true; ClosePanel(); ToggleBar(); }
                 else if (e == 0x202) { if (ignoreTrayUp) ignoreTrayUp = false; else { trayClick.Stop(); trayClick.Start(); } }
                 else if (e == 0x205) { trayClick.Stop(); ShowMenu(); }
+                else if (e == 0x405 && Updater.Latest != null) OpenSettings();     // clicou no aviso de versao nova
             }
             else if (msg == (int)showMsg) { if (bar.UserHidden) ToggleBar(); }
             else if (msg == (int)taskbarCreated)
@@ -212,6 +231,29 @@ namespace Deckline
             RECT r = new RECT(); if (bar != null && bar.Handle != IntPtr.Zero) Native.GetWindowRect(bar.Handle, out r);
             return Displays.At(new POINT { X = (r.L + r.R) / 2, Y = (r.T + r.B) / 2 });
         }
+        VolumeTip Tip()
+        {
+            if (volumeTip == null) { volumeTip = new VolumeTip(); volumeTip.Gone = TrimSoon; }
+            return volumeTip;
+        }
+
+        // Scroll numa parte da barra de tarefas: volume geral ou brilho do monitor daquela barra, com o aviso em cima
+        public void ScrollArea(string what, int n, POINT at, RECT tb)
+        {
+            if (what == "vol")
+            {
+                AudioDevice d = Audio.Output; if (d == null) return;
+                StepVolume(n);
+                Tip().Level(d.Volume, Ui.VolumeGlyph(d.Volume, d.Muted), at, tb);
+            }
+            else if (what == "brilho")
+            {
+                MonitorInfo m = Displays.At(at); if (m == null || !m.HasBrightness || m.Brightness < 0) return;
+                SetBrightness(m, m.Brightness + n * Config.Step);
+                Tip().Level(m.Brightness, "\uE706", at, tb);
+            }
+        }
+
         public void StepBrightness(int n) { MonitorInfo m = CurrentMonitor(); if (m != null) SetBrightness(m, m.Brightness + n * Config.Step); }
         public void SetBrightness(MonitorInfo m, int v)
         {
@@ -310,15 +352,15 @@ namespace Deckline
 
         // Devolve ao Windows a memoria que as janelas usaram e o programa nao precisa mais. So depois de um tempo
         // parado, para nao pesar logo em seguida, e nunca em repeticao: o Gerenciador de Tarefas mostra o valor real.
-        DispatcherTimer trim;
-        void TrimSoon()
+        DispatcherTimer trim; int sinceTrim;
+        public void TrimSoon()
         {
             if (trim == null)
             {
                 trim = new DispatcherTimer(DispatcherPriority.ApplicationIdle) { Interval = TimeSpan.FromSeconds(20) };
                 trim.Tick += delegate
                 {
-                    trim.Stop(); if (settings != null || panel != null) return;
+                    trim.Stop(); sinceTrim = 0; if (settings != null || panel != null) return;
                     GC.Collect(); GC.WaitForPendingFinalizers();
                     Native.SetProcessWorkingSetSize(Process.GetCurrentProcess().Handle, (IntPtr)(-1), (IntPtr)(-1));
                 };
@@ -336,6 +378,19 @@ namespace Deckline
         {
             try { Process.Start("taskmgr.exe"); } catch (System.ComponentModel.Win32Exception) { } // usuario recusou a elevacao
         }
+        int updateTicks;
+        // Busca ou download terminou: as configuracoes mostram o resultado, e uma versao nova e avisada uma vez so
+        void UpdateChanged()
+        {
+            if (settings != null) settings.Build();
+            if (!Updater.Busy) TrimSoon();
+            if (Updater.Latest != null && Config.Get("atualizar.avisada", "") != Updater.Latest)
+            {
+                Config.Set("atualizar.avisada", Updater.Latest);
+                Tray.Balloon(host.Handle, Lang.T("A versão ", "Version ") + Updater.Latest + Lang.T(" do Deckline está disponível. Clique aqui ou abra as configurações para atualizar.", " of Deckline is available. Click here or open the settings to update."));
+            }
+        }
+
         public void Quit() { Tray.Remove(host.Handle); SuspendHotkeys(true); Shutdown(); }
 
         // ---------- Atalhos ----------

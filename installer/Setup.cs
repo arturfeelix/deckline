@@ -39,7 +39,10 @@ static class Setup
         {
             if (args.Any(a => a.Equals("/desinstalar", StringComparison.OrdinalIgnoreCase) || a.Equals("/uninstall", StringComparison.OrdinalIgnoreCase)))
                 return Uninstall(quiet);
-            return Install(quiet);
+            // /atualizar: o que o botao Atualizar do Deckline chama. Em silencio, sem recriar o atalho que a pessoa apagou
+            if (args.Any(a => a.Equals("/atualizar", StringComparison.OrdinalIgnoreCase) || a.Equals("/update", StringComparison.OrdinalIgnoreCase)))
+                return Install(true, true);
+            return Install(quiet, false);
         }
         catch (Exception ex)
         {
@@ -50,9 +53,9 @@ static class Setup
 
     // ---------- Instalar ----------
 
-    static int Install(bool quiet)
+    static int Install(bool quiet, bool update)
     {
-        bool desktop = true, run = true;
+        bool desktop = !update || File.Exists(DesktopLink), run = true;
         if (!quiet && !Ask(ref desktop, ref run)) return 2;
 
         StopRunning();

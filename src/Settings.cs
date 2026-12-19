@@ -56,7 +56,7 @@ namespace Deckline
             else if (tab == "monitor") Monitor();
             else if (tab == "atalhos") Shortcuts();
             else if (tab == "windows") { DesktopPart(); TaskbarPart(); }
-            else { Looks(); Behavior(); }
+            else { Looks(); Behavior(); Updates(); }
         }
 
         string tab = "geral"; double scroll;
@@ -93,6 +93,29 @@ namespace Deckline
             if (autostart == null) autostart = Autostart.Enabled;
             CheckBox st = Check(Lang.T("Abrir junto com o Windows", "Start with Windows"), autostart.Value);
             st.Click += delegate { Autostart.Enabled = st.IsChecked == true; autostart = Autostart.Enabled; st.IsChecked = autostart; };
+        }
+
+        void Updates()
+        {
+            Head(Lang.T("Atualizações", "Updates"));
+            bool fresh = Updater.Latest != null;
+            Grid g = Line(fresh ? Lang.T("Versão nova disponível: ", "New version available: ") + Updater.Latest + Lang.T(" (você tem a ", " (you have ") + Updater.CurrentText + ")"
+                                : Lang.T("Versão ", "Version ") + Updater.CurrentText);
+            var p = new StackPanel { Orientation = Orientation.Horizontal };
+            if (fresh)
+            {
+                Button what = Ui.Btn(Lang.T("O que mudou", "What's new"), Updater.OpenPage); what.Margin = new Thickness(6, 0, 0, 0);
+                Ui.Paint(what, Button.BackgroundProperty, "Track"); p.Children.Add(what);
+            }
+            Button act = Ui.Btn(fresh ? Lang.T("Atualizar", "Update") : Lang.T("Procurar agora", "Check now"), delegate { if (fresh) Updater.Install(); else Updater.Check(true); });
+            act.Margin = new Thickness(6, 0, 0, 0); act.IsEnabled = !Updater.Busy;
+            Ui.Paint(act, Button.BackgroundProperty, fresh ? "Accent" : "Track"); Ui.Paint(act, Button.ForegroundProperty, fresh ? "OnAccent" : "Fg");
+            p.Children.Add(act);
+            Put(g, 1, p);
+            if (Updater.Status.Length > 0) Note(Updater.Status);
+            if (fresh) Note(Lang.T("Um clique em Atualizar e o Deckline baixa a versão nova, fecha, troca e abre de novo sozinho. As suas configurações continuam.", "One click on Update and Deckline downloads the new version, closes, replaces itself and opens again on its own. Your settings stay."));
+            Toggle(Lang.T("Procurar versões novas sozinho (uma vez por dia)", "Check for new versions on its own (once a day)"), "atualizar.verificar", true, null);
+            Note(Lang.T("O Deckline só pergunta ao GitHub qual é a versão mais nova. Nenhuma informação sua é enviada.", "Deckline only asks GitHub which version is the newest. None of your information is sent."));
         }
 
         void Shows()
@@ -154,6 +177,16 @@ namespace Deckline
             Toggle(Lang.T("Clique do scroll fecha o programa", "Middle-click closes the app"), "tarefas.fechar", false, TaskbarMouse.Apply);
             Toggle(Lang.T("Alt + clique do scroll força o encerramento", "Alt + middle-click forces the app to quit"), "tarefas.forcar", true, TaskbarMouse.Apply);
             Note(Lang.T("Vale para os ícones da barra de tarefas. O volume muda só quando o programa tem som. Fechar ainda deixa o programa perguntar se quer salvar. Forçar encerra na hora e perde o que não foi salvo.", "Applies to the taskbar icons. The volume only changes when the app has sound. Closing still lets the app ask you to save. Forcing quits right away and loses anything unsaved."));
+            Toggle(Lang.T("Scroll na barra de tarefas muda o volume ou o brilho", "Scroll on the taskbar changes the volume or brightness"), "tarefas.areas", false, delegate { TaskbarMouse.Apply(); Build(); });
+            if (Config.Bool("tarefas.areas", false))
+            {
+                bool up = TaskbarMouse.Upright();
+                string[] what = { "nada", Lang.T("Nada", "Nothing"), "vol", "Volume", "brilho", Lang.T("Brilho", "Brightness") };
+                Choice(up ? Lang.T("Em cima", "Top") : Lang.T("Esquerda", "Left"), "tarefas.area.inicio", TaskbarMouse.AreaAction("inicio"), what, TaskbarMouse.Apply);
+                Choice(up ? Lang.T("No meio", "Middle") : Lang.T("Centro", "Center"), "tarefas.area.meio", TaskbarMouse.AreaAction("meio"), what, TaskbarMouse.Apply);
+                Choice(up ? Lang.T("Embaixo", "Bottom") : Lang.T("Direita", "Right"), "tarefas.area.fim", TaskbarMouse.AreaAction("fim"), what, TaskbarMouse.Apply);
+                Note(Lang.T("A barra de tarefas é dividida em três partes. Vale nos espaços vazios, perto do relógio e nos itens do Deckline que não usam o scroll, como CPU e internet. Para a barra inteira, escolha o mesmo nas três. Os ícones dos programas continuam mudando o volume deles, se essa opção estiver ligada. O brilho muda no monitor daquela barra. Com Shift, Ctrl ou Alt o scroll não muda nada.", "The taskbar is split into three parts. It works on empty spots, near the clock and on Deckline items that don't use the wheel, like CPU and internet. For the whole taskbar, pick the same in all three. App icons keep changing their own volume, if that option is on. The brightness changes on that taskbar's monitor. With Shift, Ctrl or Alt held the wheel changes nothing."));
+            }
         }
 
         void Monitor()
