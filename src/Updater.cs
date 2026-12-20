@@ -232,6 +232,11 @@ namespace Deckline
                 e.ExtractToFile(Path.Combine(fresh, "Deckline.exe"), true);
                 ZipArchiveEntry c = z.Entries.FirstOrDefault(x => x.Name.Equals("Deckline.exe.config", StringComparison.OrdinalIgnoreCase));
                 if (c != null) c.ExtractToFile(Path.Combine(fresh, "Deckline.exe.config"), true);
+                foreach (ZipArchiveEntry t in z.Entries.Where(x => x.Name.StartsWith("DecklineTap", StringComparison.OrdinalIgnoreCase) && x.Name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)))
+                {
+                    string target = Path.Combine(dir, t.Name);
+                    try { t.ExtractToFile(target, true); } catch (Exception) { if (!File.Exists(target)) throw; }
+                }
             }
             string old = exe + ".old";
             if (File.Exists(old)) File.Delete(old);

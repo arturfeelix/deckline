@@ -62,6 +62,16 @@ static class Setup
         Directory.CreateDirectory(Folder);
         Extract("Deckline.exe", Exe);
         Extract("Deckline.exe.config", Exe + ".config");
+        // A pecinha da bandeja fica presa no Explorer ate reiniciar o PC: o nome muda a cada versao dela,
+        // entao se ja existe uma com o mesmo nome e e a mesma, e as antigas saem quando der
+        foreach (string r in Assembly.GetExecutingAssembly().GetManifestResourceNames())
+        {
+            if (!r.StartsWith("DecklineTap", StringComparison.OrdinalIgnoreCase)) continue;
+            string target = Path.Combine(Folder, r);
+            try { Extract(r, target); } catch (Exception) { if (!File.Exists(target)) throw; }
+            foreach (string old in Directory.GetFiles(Folder, "DecklineTap*.dll"))
+                if (!string.Equals(Path.GetFileName(old), r, StringComparison.OrdinalIgnoreCase)) try { File.Delete(old); } catch { }
+        }
         // O proprio instalador fica na pasta: e ele que desinstala depois
         string uninstaller = Path.Combine(Folder, "Desinstalar.exe");
         string self = Assembly.GetExecutingAssembly().Location;
@@ -179,6 +189,13 @@ static class Setup
             if (File.Exists(link) && LinkPointsHere(link)) File.Delete(link);
         Registry.CurrentUser.DeleteSubKeyTree(UninstallKey, false);
 
+        // A pecinha da bandeja pode estar presa no Explorer: o que sobrar sai no proximo login
+        try
+        {
+            using (RegistryKey k = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\RunOnce"))
+                k.SetValue("Deckline - limpar", "cmd.exe /c if exist \"" + Folder + "\" rmdir /s /q \"" + Folder + "\"");
+        }
+        catch { }
         // A pasta tem o proprio desinstalador, que esta aberto: apaga depois que ele fechar
         var del = new ProcessStartInfo("cmd.exe", "/c ping 127.0.0.1 -n 3 > nul & rmdir /s /q \"" + Folder + "\"")
         { CreateNoWindow = true, UseShellExecute = false, WorkingDirectory = Path.GetTempPath() };

@@ -27,6 +27,8 @@ Deckline was made to give **faster, more accessible control** over things Window
 - **Sound:** volume, and switching the sound output (speakers, headphones) and microphone with the mouse wheel or from a list.
 - **Monitor:** brightness and input switching (for example, from the PC to a game console) through the monitor itself, without pressing its buttons. The monitor needs DDC/CI turned on.
 - **Taskbar:** scrolling over an app's icon changes only that app's volume; middle-click closes the app. Scrolling on the left, center or right of the taskbar (empty spots and the clock included) changes the main volume or the brightness: you choose for each part.
+- **Clock:** an optional clock like the Windows one; clicking it opens the Windows calendar. You choose time, date and seconds.
+- **Windows tray (Windows 11):** hide the clock, the hidden icons arrow, volume, network or the microphone indicator, and drop Deckline over the tray so the Windows icons make room for it.
 - **Desktop:** double-clicking an empty spot hides or shows the icons.
 - **Keyboard shortcuts** for volume, brightness, sound device, monitor input and showing or hiding the bar.
 - **Themes** Standard, Colorful and Dracula, in light and dark modes, in Portuguese or English.
@@ -60,7 +62,7 @@ Deckline sends no data about you. It only goes online to ask GitHub, once a day,
 
 ### Building from source
 
-Nothing to install: the compiler already comes with Windows.
+Nothing to install for the program itself: the compiler already comes with Windows. The small tray helper (`tap\`, C++) needs the Visual Studio Build Tools with C++; `release.ps1` builds it too.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File build.ps1      # builds dist\Deckline.exe
@@ -84,6 +86,8 @@ O Deckline foi feito para dar **acesso mais rápido e acessível** a coisas que 
 - **Som:** volume, troca da saída de som (caixa, fone) e do microfone com o scroll do mouse ou pela lista.
 - **Monitor:** brilho e troca da entrada (por exemplo, do PC para o videogame) pelo próprio monitor, sem apertar os botões dele. O monitor precisa ter a opção DDC/CI ligada.
 - **Barra de tarefas:** scroll em cima do ícone de um programa muda só o volume dele; clique do scroll fecha o programa. Scroll na esquerda, no centro ou na direita da barra de tarefas (inclusive nos espaços vazios e no relógio) muda o volume geral ou o brilho: você escolhe para cada parte.
+- **Relógio:** um relógio opcional igual ao do Windows; clicar nele abre o calendário do Windows. Você escolhe hora, data e segundos.
+- **Bandeja do Windows (Windows 11):** esconda o relógio, a setinha dos ícones ocultos, o volume, a rede ou o aviso do microfone, e solte o Deckline em cima da bandeja para os ícones do Windows abrirem espaço para ele.
 - **Área de trabalho:** clique duplo num espaço vazio esconde ou mostra os ícones.
 - **Atalhos de teclado** para volume, brilho, dispositivo de som, entrada do monitor e mostrar ou ocultar a barra.
 - **Temas** Padrão, Colorido e Drácula, nos modos claro e escuro, com idioma português ou inglês.
@@ -117,7 +121,7 @@ O Deckline não envia nenhum dado seu. Ele só usa a internet para perguntar ao 
 
 ### Compilar a partir do código
 
-Não precisa instalar nada: o compilador já vem no Windows.
+Para o programa em si não precisa instalar nada: o compilador já vem no Windows. A pecinha da bandeja (`tap\`, C++) precisa das Ferramentas de Build do Visual Studio com C++; o `release.ps1` compila ela também.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File build.ps1      # gera dist\Deckline.exe

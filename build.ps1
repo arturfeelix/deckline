@@ -45,8 +45,15 @@ $refs = 'PresentationFramework', 'PresentationCore', 'WindowsBase', 'UIAutomatio
 $refs += 'System.Xaml', 'System', 'System.Core', 'System.Management', 'System.Web.Extensions', 'System.IO.Compression', 'System.IO.Compression.FileSystem' | ForEach-Object { "/r:$fw\$_.dll" }
 $files = Get-ChildItem $src -Filter *.cs | ForEach-Object FullName
 
+# A pecinha da bandeja vai dentro do exe: assim nenhuma copia (portatil, atualizada) fica sem ela.
+# Ela e compilada a parte (tap\build-tap.ps1, precisa do Visual Studio); sem ela o Deckline so nao esconde icones.
+$tapName = [regex]::Match((Get-Content (Join-Path $src 'TrayHider.cs') -Raw), 'DllImport\("(DecklineTap\d*\.dll)"\)').Groups[1].Value
+$tap = Join-Path $out $tapName
+$res = @("/resource:$src\Theme.xaml,Theme.xaml")
+if ($tapName -and (Test-Path $tap)) { $res += "/resource:$tap,$tapName" } else { Write-Warning "Sem $tapName em dist: o Deckline vai sair sem a pecinha da bandeja." }
+
 & "$fw\csc.exe" /nologo /codepage:65001 /target:winexe /platform:x64 /optimize+ /warn:3 "/out:$out\Deckline.exe" `
-    "/win32manifest:$src\app.manifest" "/win32icon:$ico" "/resource:$src\Theme.xaml,Theme.xaml" $refs $files
+    "/win32manifest:$src\app.manifest" "/win32icon:$ico" $res $refs $files
 if ($LASTEXITCODE -ne 0) { throw 'A compilacao falhou.' }
 
 @'

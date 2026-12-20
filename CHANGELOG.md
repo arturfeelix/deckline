@@ -6,6 +6,21 @@
 
 ## English
 
+### 1.2.0
+
+**New**
+
+- **Clock on the bar.** A clock that looks like the Windows one: time on top, date below, in the format set in Windows. Clicking it opens the Windows calendar and notifications; clicking again closes them, just like the Windows clock.
+  - You choose what it shows: **Time and date**, **Time only** or **Date only**, with or without **seconds** (it starts the way your Windows clock is set).
+  - Off by default: turn on **Clock** in the list of items in the settings.
+- **Hide Windows icons in the tray** (Windows 11). Pick which ones to hide: the **clock and date**, the **hidden icons arrow**, **volume**, **network** and the **microphone in use** indicator. Hide one, several or all of them.
+- **Room for Deckline in the tray** (Windows 11). Drag Deckline over the Windows tray and drop it: it sticks to the right end of the taskbar and the Windows icons move to its left, so nothing is covered. The **Show desktop** button stays in the corner, where it always is. The room adjusts by itself when Deckline changes size.
+  - Both are in **Settings → Windows → Windows icons in the tray**.
+
+**How the tray features work:** to hide icons and make room, Deckline places a small helper inside the Windows taskbar through Windows' own XAML diagnostics interface. Nothing is changed on disk. Closing Deckline, even if it crashes, brings every icon back to its place. The helper stays loaded in the taskbar until you restart the PC or sign out. On Windows 10 these two features don't appear and nothing is touched.
+
+**Updating:** if you have 1.1.0, open **Settings → General → Updates** and click **Update**.
+
 ### 1.1.0
 
 **New**
@@ -34,6 +49,21 @@
 ---
 
 ## Português
+
+### 1.2.0
+
+**Novidades**
+
+- **Relógio na barra.** Um relógio igual ao do Windows: hora em cima, data embaixo, no formato escolhido no Windows. Clicar nele abre o calendário e as notificações do Windows; clicar de novo fecha, igual ao relógio do Windows.
+  - Você escolhe o que ele mostra: **Hora e data**, **Só a hora** ou **Só a data**, com ou sem **segundos** (começa do jeito que o relógio do seu Windows está).
+  - Vem desligado: ligue **Relógio** na lista de itens das configurações.
+- **Esconder ícones do Windows na bandeja** (Windows 11). Escolha quais esconder: **relógio e data**, a **setinha dos ícones ocultos**, **volume**, **rede** e o aviso de **microfone em uso**. Esconda um, vários ou todos.
+- **Espaço para o Deckline na bandeja** (Windows 11). Arraste o Deckline para cima da bandeja do Windows e solte: ele gruda na ponta direita da barra de tarefas e os ícones do Windows passam para o lado esquerdo dele, sem nada tapado. O botão **Mostrar a área de trabalho** continua no cantinho de sempre. O espaço se ajusta sozinho quando o Deckline muda de tamanho.
+  - Os dois ficam em **Configurações → Windows → Ícones do Windows na bandeja**.
+
+**Como os recursos da bandeja funcionam:** para esconder ícones e abrir espaço, o Deckline coloca uma pecinha dentro da barra de tarefas do Windows pela ferramenta oficial de inspeção de XAML do próprio Windows. Nada é alterado em disco. Fechar o Deckline, mesmo se ele travar, faz todos os ícones voltarem para o lugar. A pecinha fica carregada na barra de tarefas até você reiniciar o PC ou sair da conta. No Windows 10 esses dois recursos não aparecem e nada é mexido.
+
+**Para atualizar:** quem tem a 1.1.0 abre **Configurações → Geral → Atualizações** e clica em **Atualizar**.
 
 ### 1.1.0
 

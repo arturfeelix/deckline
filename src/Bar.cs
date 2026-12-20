@@ -18,7 +18,8 @@ namespace Deckline
         public bool Vertical { get { return vertical; } }
         public bool UserHidden;
 
-        TextBlock cpu, gpu, ram, down, up, brightTxt, volIcon, volTxt, devIcon, devTxt, micIcon, micTxt, inputTxt;
+        TextBlock cpu, gpu, ram, down, up, brightTxt, volIcon, volTxt, devIcon, devTxt, micIcon, micTxt, inputTxt, clockTime, clockDate;
+        FrameworkElement clockSeg; bool clockSecs; string clockShow;
         StackPanel batteries, row; FrameworkElement batterySeg, brightSeg, volSeg, devSeg, micSeg, inputSeg;
         string batterySig;
 
@@ -161,7 +162,7 @@ namespace Deckline
 
             TakeColors();
             row = new StackPanel { Orientation = vertical ? Orientation.Vertical : Orientation.Horizontal };
-            cpu = gpu = ram = down = up = brightTxt = volIcon = volTxt = devIcon = devTxt = micIcon = micTxt = inputTxt = null;
+            cpu = gpu = ram = down = up = brightTxt = volIcon = volTxt = devIcon = devTxt = micIcon = micTxt = inputTxt = clockTime = clockDate = null; clockSeg = null;
             batteries = null; batterySeg = brightSeg = volSeg = devSeg = micSeg = inputSeg = null; batterySig = null;
 
             if (Config.Bool("ver.cpu", true))
@@ -229,6 +230,20 @@ namespace Deckline
                 nextId = "entrada"; inputSeg = Add(row, p, "", Wheel("entrada", delegate(int k) { app.StepInput(k); Reveal(inputTxt); }), delegate { if (Controls.ClickOpens("entrada")) app.ShowPanel("tela", inputSeg); else app.SwitchToTarget(); });
             }
 
+            if (Config.Bool("ver.relogio", false))
+            {
+                // Igual ao relogio do Windows: hora em cima, data embaixo, no formato escolhido nas configuracoes do Windows
+                clockShow = Config.Get("relogio.mostrar", "hora_data");
+                clockSecs = Config.Bool("relogio.segundos", WindowsSeconds());
+                clockTime = Ui.Text("", 12, "Fg"); clockDate = Ui.Text("", 12, "Fg");
+                clockTime.HorizontalAlignment = clockDate.HorizontalAlignment = HorizontalAlignment.Right;
+                clockTime.TextAlignment = clockDate.TextAlignment = TextAlignment.Right;
+                var c = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+                if (clockShow != "data") c.Children.Add(clockTime);
+                if (clockShow == "data" || (clockShow == "hora_data" && !vertical)) c.Children.Add(clockDate);
+                nextId = "relogio"; clockSeg = Add(row, c, "", null, OpenCalendar);
+                UpdateClock();
+            }
             Arrange();
             var frame = new Border { Child = row, Padding = new Thickness(4, 0, 4, 0), CornerRadius = new CornerRadius(docked ? 4 : 10) };
             // Transparente, mas com 1/255 de opacidade para receber o mouse
@@ -245,7 +260,7 @@ namespace Deckline
 
 // ---------- Ordem dos itens ----------
 
-        public static readonly string[] DefaultOrder = { "cpu", "gpu", "ram", "rede", "bateria", "brilho", "vol", "som", "mic", "entrada" };
+        public static readonly string[] DefaultOrder = { "cpu", "gpu", "ram", "rede", "bateria", "brilho", "vol", "som", "mic", "entrada", "relogio" };
         public bool Arranging;                  // destravada pelo menu: arrastar muda a ordem, clique e scroll nao fazem nada
         string nextId; FrameworkElement moving;
 
@@ -256,7 +271,7 @@ namespace Deckline
             return l;
         }
         // Grupo de cada item: a divisoria aparece onde o grupo muda
-        static int Group(object id) { string s = id as string; return s == "bateria" ? 1 : s == "brilho" || s == "vol" || s == "som" || s == "mic" || s == "entrada" ? 2 : 0; }
+        static int Group(object id) { string s = id as string; return s == "relogio" ? 3 : s == "bateria" ? 1 : s == "brilho" || s == "vol" || s == "som" || s == "mic" || s == "entrada" ? 2 : 0; }
 
         void Arrange()
         {
@@ -585,6 +600,7 @@ namespace Deckline
                 RECT tb; int tray; bool v; if (!Taskbar(out tb, out tray, out v) || !v) { Rebuild(); return; }
                 int top = Config.Int("anexada.v.cima", -1), above = Config.Int("anexada.v.dist", -1);
                 int c; if (top < 0 && above < 0) { if (CenteredIcons(out c)) top = 4; else above = 6; }
+                TrayHider.SetSpace(0);
                 y = top >= 0 ? tb.T + top : tray - h - above;
                 y = Math.Max(tb.T + 4, Math.Min(tb.B - h, y)); x = tb.L + (tb.W - w) / 2;
                 double want = tb.W / Scale;
@@ -597,6 +613,10 @@ namespace Deckline
                 int left = Config.Int("anexada.esq", -1), right = Config.Int("anexada.dist", -1);
                 if (left < 0 && right < 0) { if (CenteredIcons(out left)) right = -1; else right = 6; }
                 x = left >= 0 ? tb.L + left : tray - w - right;
+                // Encostado na ponta direita: o Windows empurra a bandeja e o Deckline fica no espaco que sobrou
+                bool end = Config.Bool("anexada.direita", false) && Config.Bool("bandeja.espaco", true);
+                if (end && TrayHider.SetSpace((int)Math.Ceiling((w + 6) / Scale))) x = tb.R - w - (int)Math.Round(TrayHider.CornerWidth * Scale);
+                else TrayHider.SetSpace(0);
                 x = Math.Max(tb.L + 4, Math.Min(tb.R - w, x)); y = tb.T;
                 double want = tb.H / Scale;
                 if (Math.Abs(want - Height) > 0.5) Height = want;
@@ -610,6 +630,7 @@ namespace Deckline
                     p.X = d.R - w - 16; p.Y = d.B - h - 16;
                 }
                 RECT a = Native.WorkArea(p);
+                TrayHider.SetSpace(0);
                 x = Math.Max(a.L, Math.Min(a.R - w, p.X)); y = Math.Max(a.T, Math.Min(a.B - h, p.Y));
             }
             RECT now; Native.GetWindowRect(hwnd, out now);
@@ -656,6 +677,8 @@ namespace Deckline
             else if (dock)
             {
                 // Guarda a distancia do lado mais proximo, para nao andar quando a largura mudar
+                // Solto por cima da bandeja do Windows: gruda na ponta direita e a bandeja abre espaco
+                Config.Set("anexada.direita", r.R > tray + 8);
                 int fromLeft = Math.Max(4, r.L - tb.L), fromTray = Math.Max(0, tray - r.R);
                 bool useLeft = fromLeft < fromTray;
                 Config.Set("anexada.esq", useLeft ? fromLeft : -1); Config.Set("anexada.dist", useLeft ? -1 : fromTray);
@@ -666,8 +689,48 @@ namespace Deckline
         }
 
         // Chamado a cada segundo
+        void UpdateClock()
+        {
+            if (clockTime == null) return;
+            DateTime now = DateTime.Now; var f = System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat;
+            Ui.Put(clockTime, now.ToString(clockSecs ? f.LongTimePattern : f.ShortTimePattern)); Ui.Put(clockDate, now.ToString(f.ShortDatePattern));
+            string tip = now.ToString(f.LongDatePattern);
+            if (!(clockSeg.ToolTip is string) || (string)clockSeg.ToolTip != tip) clockSeg.ToolTip = tip;
+        }
+
+        // O Windows mostra os segundos no relogio dele? (Configuracoes > Barra de tarefas)
+        public static bool WindowsSeconds()
+        {
+            try { using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced")) { object v = k == null ? null : k.GetValue("ShowSecondsInSystemClock"); return v is int && (int)v != 0; } }
+            catch { return false; }
+        }
+
+        [System.Runtime.InteropServices.DllImport("user32")] static extern IntPtr GetForegroundWindow();
+        [System.Runtime.InteropServices.DllImport("user32", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] static extern int GetClassName(IntPtr h, System.Text.StringBuilder s, int n);
+        [System.Runtime.InteropServices.DllImport("user32")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+        [System.Runtime.InteropServices.DllImport("user32")] static extern void keybd_event(byte vk, byte scan, uint flags, IntPtr extra);
+
+        // O painel do relogio do Windows esta aberto na frente? (janela do ShellExperienceHost)
+        static bool CalendarOpen()
+        {
+            IntPtr h = GetForegroundWindow(); var c = new System.Text.StringBuilder(64); GetClassName(h, c, 64);
+            if (c.ToString() != "Windows.UI.Core.CoreWindow") return false;
+            uint pid; GetWindowThreadProcessId(h, out pid);
+            try { using (var p = System.Diagnostics.Process.GetProcessById((int)pid)) return p.ProcessName.Equals("ShellExperienceHost", StringComparison.OrdinalIgnoreCase); }
+            catch { return false; }
+        }
+
+        // O mesmo painel que o relogio do Windows abre: calendario e notificacoes. Clicar de novo fecha, como no Windows
+        static void OpenCalendar()
+        {
+            if (CalendarOpen()) { keybd_event(0x1B, 0, 0, IntPtr.Zero); keybd_event(0x1B, 0, 2, IntPtr.Zero); return; }
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-actioncenter:") { UseShellExecute = true }); }
+            catch (Exception ex) { App.Log(ex); }
+        }
+
         public void Tick()
         {
+            UpdateClock();
             bool fs = Config.Bool("ocultar.telacheia", true) && Native.FullscreenOver(hwnd);
             if (fs != hiddenByFullscreen) { hiddenByFullscreen = fs; ApplyVisibility(); app.TrimSoon(); }
             if (!IsVisible || dragging) return;

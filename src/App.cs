@@ -14,7 +14,7 @@ using System.Windows.Threading;
 
 [assembly: AssemblyTitle("Deckline")]
 [assembly: AssemblyProduct("Deckline")]
-[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 
 namespace Deckline
@@ -25,7 +25,7 @@ namespace Deckline
         public readonly HashSet<string> FailedHotkeys = new HashSet<string>();
         VolumeTip volumeTip;
         HwndSource host; Bar bar; Flyout panel; SettingsWindow settings; DispatcherTimer timer;
-        uint taskbarCreated; int panelClosedAt; string panelClosedKind; int refreshDisplaysIn;
+        uint taskbarCreated; int panelClosedAt; string panelClosedKind; int refreshDisplaysIn, trayHiderIn;
         static uint showMsg;
         bool trayOk, ignoreTrayUp; int audioRetries = 60; DispatcherTimer trayClick;
 
@@ -104,6 +104,7 @@ namespace Deckline
                 Dispatcher.BeginInvoke(new Action(delegate { ScrollArea(what, n, at, tb); }));
             };
             TaskbarMouse.Apply();
+            TrayHider.Apply();
             Updater.Post = delegate(Action a) { Dispatcher.BeginInvoke(a); };
             Updater.Quit = Quit;
             Updater.Changed = UpdateChanged;
@@ -140,6 +141,7 @@ namespace Deckline
             // Versao nova: a primeira olhada um minuto e meio depois de abrir, depois de hora em hora (o GitHub so e consultado uma vez por dia)
             if (++updateTicks == 90 || updateTicks % 3600 == 0) Updater.Maybe();
             if (refreshDisplaysIn > 0 && --refreshDisplaysIn == 0) Displays.Refresh();
+            if (trayHiderIn > 0 && --trayHiderIn == 0) TrayHider.Restart();
             bar.Tick();
             if (Displays.AnyAway && Environment.TickCount / 1000 % 5 == 0) Displays.RefreshValues();
             // Aberto junto com o Windows, o widget pode chegar antes da barra de tarefas e do servico de som
@@ -171,6 +173,7 @@ namespace Deckline
             {
                 // O Explorer reiniciou: a barra anexada foi destruida junto com a barra de tarefas
                 trayOk = Tray.Add(host.Handle);
+                trayHiderIn = 3;          // esconde de novo os icones da bandeja quando a barra nova assentar
                 bool hid = bar.UserHidden;
                 try { bar.Close(); } catch (InvalidOperationException) { }
                 bar = new Bar(this) { UserHidden = hid };
@@ -391,7 +394,7 @@ namespace Deckline
             }
         }
 
-        public void Quit() { Tray.Remove(host.Handle); SuspendHotkeys(true); Shutdown(); }
+        public void Quit() { TrayHider.ShowAll(); Tray.Remove(host.Handle); SuspendHotkeys(true); Shutdown(); }
 
         // ---------- Atalhos ----------
 

@@ -55,7 +55,7 @@ namespace Deckline
             else if (tab == "som") Sound();
             else if (tab == "monitor") Monitor();
             else if (tab == "atalhos") Shortcuts();
-            else if (tab == "windows") { DesktopPart(); TaskbarPart(); }
+            else if (tab == "windows") { DesktopPart(); TaskbarPart(); if (Environment.OSVersion.Version.Build >= 22000) TrayPart(); }
             else { Looks(); Behavior(); Updates(); }
         }
 
@@ -133,6 +133,9 @@ namespace Deckline
             Toggle(Lang.T("Dispositivo de som (caixa, fone)", "Sound device (speakers, headphones)"), "ver.som", Config.Bool("ver.audio", true), app.RebuildBar);
             Toggle(Lang.T("Microfone", "Microphone"), "ver.mic", true, app.RebuildBar);
             Toggle(Lang.T("Troca de entrada do monitor", "Monitor input switch"), "ver.entrada", true, app.RebuildBar);
+            Toggle(Lang.T("Relógio", "Clock"), "ver.relogio", false, app.RebuildBar);
+            Choice(Lang.T("O que o relógio mostra", "What the clock shows"), "relogio.mostrar", Config.Get("relogio.mostrar", "hora_data"), new[] { "hora_data", Lang.T("Hora e data", "Time and date"), "hora", Lang.T("Só a hora", "Time only"), "data", Lang.T("Só a data", "Date only") }, app.RebuildBar);
+            Toggle(Lang.T("Segundos no relógio", "Seconds on the clock"), "relogio.segundos", Bar.WindowsSeconds(), app.RebuildBar);
         }
 
         void Moves()
@@ -187,6 +190,14 @@ namespace Deckline
                 Choice(up ? Lang.T("Embaixo", "Bottom") : Lang.T("Direita", "Right"), "tarefas.area.fim", TaskbarMouse.AreaAction("fim"), what, TaskbarMouse.Apply);
                 Note(Lang.T("A barra de tarefas é dividida em três partes. Vale nos espaços vazios, perto do relógio e nos itens do Deckline que não usam o scroll, como CPU e internet. Para a barra inteira, escolha o mesmo nas três. Os ícones dos programas continuam mudando o volume deles, se essa opção estiver ligada. O brilho muda no monitor daquela barra. Com Shift, Ctrl ou Alt o scroll não muda nada.", "The taskbar is split into three parts. It works on empty spots, near the clock and on Deckline items that don't use the wheel, like CPU and internet. For the whole taskbar, pick the same in all three. App icons keep changing their own volume, if that option is on. The brightness changes on that taskbar's monitor. With Shift, Ctrl or Alt held the wheel changes nothing."));
             }
+        }
+
+        void TrayPart()
+        {
+            Head(Lang.T("Ícones do Windows na bandeja", "Windows icons in the tray"));
+            Toggle(Lang.T("Abrir espaço na bandeja quando o Deckline estiver encostado à direita", "Make room in the tray when Deckline sits at the right end"), "bandeja.espaco", true, app.RebuildBar);
+            foreach (string[] it in TrayHider.Items) Toggle(Lang.T("Esconder: ", "Hide: ") + Lang.T(it[1], it[2]), "bandeja." + it[0], false, TrayHider.Apply);
+            Note(Lang.T("Arraste o Deckline para cima da bandeja e solte: ele gruda na ponta direita e os ícones do Windows passam para o lado esquerdo dele. O Deckline entra na barra de tarefas para isso; ao fechar o Deckline tudo volta.", "Drag Deckline over the tray and drop it: it sticks to the right end and the Windows icons move to its left. Deckline goes into the taskbar for this; everything comes back when Deckline closes."));
         }
 
         void Monitor()

@@ -4,9 +4,18 @@ $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $fw = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319'
 
-# 1. O programa
-& (Join-Path $root 'build.ps1') | Out-Null
 $dist = Join-Path $root 'dist'
+
+# A pecinha da bandeja (C++, precisa do Visual Studio Build Tools). O nome tem a versao dela, igual ao de src\TrayHider.cs
+$tapName = [regex]::Match((Get-Content (Join-Path $root 'src\TrayHider.cs') -Raw), 'DllImport\("(DecklineTap\d*\.dll)"\)').Groups[1].Value
+if (-not $tapName) { throw 'Nao achei o nome da pecinha em TrayHider.cs' }
+& (Join-Path $root 'tap\build-tap.ps1') $tapName | Out-Null
+Remove-Item "$dist\*.exp", "$dist\*.lib" -ErrorAction SilentlyContinue
+$tap = Join-Path $dist $tapName
+if (-not (Test-Path $tap)) { throw "A pecinha $tapName nao compilou." }
+
+# 1. O programa (com a pecinha dentro)
+& (Join-Path $root 'build.ps1') | Out-Null
 $version = (Get-Item "$dist\Deckline.exe").VersionInfo.ProductVersion -replace '^(\d+\.\d+\.\d+).*$', '$1'
 
 $out = Join-Path $root 'release'
@@ -20,7 +29,7 @@ $tmp = Join-Path $env:TEMP ("deckline-setup-" + [guid]::NewGuid().ToString('N') 
 (Get-Content $src -Raw -Encoding UTF8) -replace 'AssemblyVersion\("[^"]*"\)', "AssemblyVersion(`"$version.0`")" | Set-Content $tmp -Encoding UTF8
 & "$fw\csc.exe" /nologo /codepage:65001 /target:winexe /platform:anycpu /optimize+ "/out:$setup" `
     "/win32icon:$root\src\app.ico" "/win32manifest:$root\installer\setup.manifest" `
-    "/resource:$dist\Deckline.exe,Deckline.exe" "/resource:$dist\Deckline.exe.config,Deckline.exe.config" `
+    "/resource:$dist\Deckline.exe,Deckline.exe" "/resource:$dist\Deckline.exe.config,Deckline.exe.config" "/resource:$tap,$tapName" `
     /r:System.Windows.Forms.dll /r:System.Drawing.dll $tmp
 $ok = $LASTEXITCODE -eq 0
 Remove-Item $tmp -ErrorAction SilentlyContinue
@@ -29,7 +38,7 @@ if (-not $ok) { throw 'O instalador nao compilou.' }
 # 3. A versao portatil: so copiar a pasta e abrir
 $portable = Join-Path $out 'portable'
 New-Item -ItemType Directory $portable | Out-Null
-Copy-Item "$dist\Deckline.exe", "$dist\Deckline.exe.config" $portable
+Copy-Item "$dist\Deckline.exe", "$dist\Deckline.exe.config", $tap $portable
 @"
 Deckline $version - portable version / versao portatil
 
