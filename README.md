@@ -30,6 +30,7 @@ Deckline was made to give **faster, more accessible control** over things Window
 - **Clock:** an optional clock like the Windows one; clicking it opens the Windows calendar. You choose time, date and seconds.
 - **Windows tray (Windows 11):** hide the clock, the hidden icons arrow, volume, network or the microphone indicator, and drop Deckline over the tray so the Windows icons make room for it.
 - **Desktop:** double-clicking an empty spot hides or shows the icons.
+- **Right-click menu (Windows 11):** opens the full list right away, without "Show more options".
 - **Keyboard shortcuts** for volume, brightness, sound device, monitor input and showing or hiding the bar.
 - **Themes** Standard, Colorful and Dracula, in light and dark modes, in Portuguese or English.
 - **Updates in one click:** Deckline lets you know when a new version is out, and the **Update** button does the rest.
@@ -89,6 +90,7 @@ O Deckline foi feito para dar **acesso mais rápido e acessível** a coisas que 
 - **Relógio:** um relógio opcional igual ao do Windows; clicar nele abre o calendário do Windows. Você escolhe hora, data e segundos.
 - **Bandeja do Windows (Windows 11):** esconda o relógio, a setinha dos ícones ocultos, o volume, a rede ou o aviso do microfone, e solte o Deckline em cima da bandeja para os ícones do Windows abrirem espaço para ele.
 - **Área de trabalho:** clique duplo num espaço vazio esconde ou mostra os ícones.
+- **Menu do botão direito (Windows 11):** abre a lista completa direto, sem "Mostrar mais opções".
 - **Atalhos de teclado** para volume, brilho, dispositivo de som, entrada do monitor e mostrar ou ocultar a barra.
 - **Temas** Padrão, Colorido e Drácula, nos modos claro e escuro, com idioma português ou inglês.
 - **Atualização com um clique:** o Deckline avisa quando sai uma versão nova, e o botão **Atualizar** faz o resto.

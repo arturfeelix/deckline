@@ -26,6 +26,8 @@ namespace Deckline
         [DllImport("user32")] static extern bool IsWindowVisible(IntPtr h);
         [DllImport("user32")] static extern int GetSystemMetrics(int i);
         [DllImport("user32")] static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, IntPtr l, uint f, uint ms, out IntPtr r);
+        [DllImport("user32")] static extern UIntPtr SetTimer(IntPtr h, UIntPtr id, uint ms, IntPtr proc);
+        [DllImport("user32")] static extern bool KillTimer(IntPtr h, UIntPtr id);
         [DllImport("kernel32")] static extern uint GetCurrentThreadId();
         [DllImport("kernel32", CharSet = CharSet.Unicode)] static extern IntPtr GetModuleHandle(string n);
 
@@ -41,6 +43,7 @@ namespace Deckline
             {
                 var ready = new ManualResetEvent(false);
                 thread = new Thread(delegate() { Run(ready); }); thread.IsBackground = true; thread.Name = "Area de trabalho";
+                thread.Priority = ThreadPriority.AboveNormal;      // o Windows desliga ganchos que demoram a responder
                 thread.Start(); ready.WaitOne(2000);
             }
             else if (!on && thread != null)
@@ -55,15 +58,45 @@ namespace Deckline
             IntPtr ev = SetWinEventHook(3, 3, IntPtr.Zero, eventProc, 0, 0, 0);   // EVENT_SYSTEM_FOREGROUND
             Watch(IsDesktop(Native.GetForegroundWindow()));
             ready.Set();
+            UIntPtr timer = SetTimer(IntPtr.Zero, UIntPtr.Zero, 1000, IntPtr.Zero);
             MSG m;
-            while (GetMessage(out m, IntPtr.Zero, 0, 0) > 0) { }
-            UnhookWinEvent(ev); Watch(false);
+            while (GetMessage(out m, IntPtr.Zero, 0, 0) > 0)
+                if (m.message == 0x113)
+                {
+                    if (quick != UIntPtr.Zero && (ulong)m.w.ToInt64() == quick.ToUInt64()) { KillTimer(IntPtr.Zero, quick); quick = UIntPtr.Zero; }
+                    Check(Native.GetForegroundWindow());
+                }
+            KillTimer(IntPtr.Zero, timer); if (quick != UIntPtr.Zero) { KillTimer(IntPtr.Zero, quick); quick = UIntPtr.Zero; } UnhookWinEvent(ev); Watch(false);
         }
 
         static void Watch(bool on)
         {
             if (on && mouseHook == IntPtr.Zero) mouseHook = SetWindowsHookEx(14, mouseProc, GetModuleHandle(null), 0);
             else if (!on && mouseHook != IntPtr.Zero) { UnhookWindowsHookEx(mouseHook); mouseHook = IntPtr.Zero; hasFirst = false; }
+        }
+
+        static int seen, seenBefore; static POINT cursorBefore; static bool armed;
+        static UIntPtr quick; static int lost; static string lastFront = "";
+
+        // Uma vez por segundo. Com o PC ocupado (logo depois do login) o aviso de que a area de trabalho veio para a frente
+        // pode se perder, e o Windows desliga sem avisar um gancho que demorou a responder. Sem isto, o clique duplo so
+        // voltava depois de clicar em outra janela.
+        static void Check(IntPtr front)
+        {
+            bool desk = IsDesktop(front); POINT p; Native.GetCursorPos(out p);
+            if (desk != (mouseHook != IntPtr.Zero))
+            {
+                Watch(desk); armed = false;
+                if (desk) FirstClick();
+                if (desk && lost++ < 5) App.Log("area de trabalho: aviso perdido, clique duplo ligado agora (ultimo aviso: " + lastFront + ")");
+            }
+            else if (desk && armed && seen == seenBefore && (p.X != cursorBefore.X || p.Y != cursorBefore.Y))
+            {
+                // O mouse andou e o gancho nao viu: esta morto
+                UnhookWindowsHookEx(mouseHook); mouseHook = SetWindowsHookEx(14, mouseProc, GetModuleHandle(null), 0);
+                App.Log("area de trabalho: o Windows tinha desligado o clique duplo, ligado de novo");
+            }
+            armed = mouseHook != IntPtr.Zero; seenBefore = seen; cursorBefore = p;
         }
 
         static bool IsDesktop(IntPtr h)
@@ -75,10 +108,17 @@ namespace Deckline
 
         static void OnForeground(IntPtr hook, uint ev, IntPtr hwnd, int obj, int child, uint thread, uint time)
         {
-            bool desk = IsDesktop(hwnd), was = mouseHook != IntPtr.Zero;
-            Watch(desk);
-            if (!desk || was) return;
-            // O clique que trouxe a area de trabalho para a frente ja e o primeiro dos dois
+            // O aviso as vezes fala de uma janela de passagem, e a area de trabalho ja voltou para a frente sem outro aviso:
+            // vale quem esta na frente agora, e uma conferida logo em seguida pega o resto
+            bool desk = IsDesktop(hwnd) || IsDesktop(Native.GetForegroundWindow()), was = mouseHook != IntPtr.Zero;
+            Watch(desk); lastFront = Native.ClassOf(hwnd);
+            if (!desk && quick == UIntPtr.Zero) quick = SetTimer(IntPtr.Zero, UIntPtr.Zero, 120, IntPtr.Zero);
+            if (desk && !was) FirstClick();
+        }
+
+        // O clique que trouxe a area de trabalho para a frente ja e o primeiro dos dois
+        static void FirstClick()
+        {
             POINT p; Native.GetCursorPos(out p);
             if ((Native.GetAsyncKeyState(1) & 0x8001) != 0 && IsDesktop(WindowFromPoint(p))) Remember(p);
         }
@@ -87,6 +127,7 @@ namespace Deckline
 
         static IntPtr OnMouse(int code, IntPtr w, IntPtr l)
         {
+            seen++;
             if (code >= 0 && w.ToInt32() == 0x201)
             {
                 var p = new POINT { X = Marshal.ReadInt32(l), Y = Marshal.ReadInt32(l, 4) };
@@ -124,9 +165,10 @@ namespace Deckline
                 if (list != IntPtr.Zero && IsWindowVisible(list))
                 {
                     // Clicar num icone o seleciona; clicar no vazio limpa a selecao. LVM_GETSELECTEDCOUNT
-                    if (SendMessageTimeout(list, 0x1032, IntPtr.Zero, IntPtr.Zero, 2, 500, out r) == IntPtr.Zero || r != IntPtr.Zero) return;
+                    if (SendMessageTimeout(list, 0x1032, IntPtr.Zero, IntPtr.Zero, 2, 3000, out r) == IntPtr.Zero) { App.Log("area de trabalho: o Explorador nao respondeu ao clique duplo"); return; }
+                    if (r != IntPtr.Zero) return;
                 }
-                SendMessageTimeout(view, 0x111, new IntPtr(0x7402), IntPtr.Zero, 2, 1000, out r);   // Mostrar icones da area de trabalho
+                SendMessageTimeout(view, 0x111, new IntPtr(0x7402), IntPtr.Zero, 2, 3000, out r);   // Mostrar icones da area de trabalho
             }
             catch (Exception ex) { App.Log(ex); }
         }

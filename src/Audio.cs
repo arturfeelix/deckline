@@ -148,7 +148,7 @@ namespace Deckline
         [DllImport("ole32")] static extern int PropVariantClear(ref PROPVARIANT v);
 
         public bool Listening;
-        public AudioManager() { Refresh(); Listen(); }
+        // Quem cria chama Refresh e Listen: no login o servico de som pode demorar, e a barra nao espera por ele
         public void Listen() { if (!Listening) Listening = en.RegisterEndpointNotificationCallback(this) == 0; }
 
         public AudioDevice Output { get { return Devices.FirstOrDefault(d => !d.IsInput && d.IsDefault); } }

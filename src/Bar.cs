@@ -138,6 +138,20 @@ namespace Deckline
             }
         }
 
+        const int OwnerCalm = 3;                // respostas seguidas do Explorador, uma por segundo, antes de se prender a ele
+        int ownerWait;                          // maior que 0: ainda solta, esperando
+
+        void TakeOwner()
+        {
+            if (ownerWait == 0) return;
+            IntPtr owner = Native.FindWindow("Shell_TrayWnd", null);
+            if (owner == IntPtr.Zero || !Native.Answers(owner, 60)) { ownerWait = OwnerCalm; return; }
+            if (--ownerWait > 0) return;
+            Native.SetWindowLongPtr(hwnd, Native.GWLP_HWNDPARENT, owner);
+            App.Log("barra: o Explorador respondeu, presa a barra de tarefas");
+            Place();
+        }
+
         public void Rebuild()
         {
             RECT tb; int tl;
@@ -148,7 +162,10 @@ namespace Deckline
             vertical = docked ? tbVert : Config.Get("formato", "horizontal") == "vertical";
             if (vertical) compact = true;          // nomes nao cabem na largura de um icone
             IntPtr owner = docked ? Native.FindWindow("Shell_TrayWnd", null) : IntPtr.Zero;
-            Native.SetWindowLongPtr(hwnd, Native.GWLP_HWNDPARENT, owner);
+            // Presa a barra de tarefas, a nossa janela espera o Explorador para tudo: no login ele fica ocupado e a barra
+            // demorava uns 30 s a mais para aparecer. Se ele nao responde, ela aparece solta por cima e se prende depois.
+            ownerWait = owner != IntPtr.Zero && !Native.Answers(owner, 60) ? OwnerCalm : 0;
+            Native.SetWindowLongPtr(hwnd, Native.GWLP_HWNDPARENT, ownerWait > 0 ? IntPtr.Zero : owner);
             if (vertical)
             {
                 SizeToContent = SizeToContent.Height;
@@ -730,7 +747,7 @@ namespace Deckline
 
         public void Tick()
         {
-            UpdateClock();
+            UpdateClock(); TakeOwner();
             bool fs = Config.Bool("ocultar.telacheia", true) && Native.FullscreenOver(hwnd);
             if (fs != hiddenByFullscreen) { hiddenByFullscreen = fs; ApplyVisibility(); app.TrimSoon(); }
             if (!IsVisible || dragging) return;

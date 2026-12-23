@@ -185,6 +185,11 @@ static class Setup
             if (run != null && run.IndexOf(Folder, StringComparison.OrdinalIgnoreCase) >= 0) k.DeleteValue(Name, false);
         }
 
+        // Menu completo do botao direito: volta ao padrao do Windows, se foi o Deckline que ligou
+        const string menu = @"Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}";
+        bool ours; using (RegistryKey k = Registry.CurrentUser.OpenSubKey(menu)) ours = k != null && k.GetValue(Name) != null;
+        if (ours) Registry.CurrentUser.DeleteSubKeyTree(menu, false);
+
         foreach (string link in new[] { StartMenuLink, DesktopLink })
             if (File.Exists(link) && LinkPointsHere(link)) File.Delete(link);
         Registry.CurrentUser.DeleteSubKeyTree(UninstallKey, false);

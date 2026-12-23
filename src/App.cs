@@ -14,7 +14,7 @@ using System.Windows.Threading;
 
 [assembly: AssemblyTitle("Deckline")]
 [assembly: AssemblyProduct("Deckline")]
-[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.3.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 
 namespace Deckline
@@ -46,10 +46,15 @@ namespace Deckline
             { "entrada.ir.15", null }, { "entrada.ir.16", null }, { "entrada.ir.17", null }, { "entrada.ir.18", null }, { "entrada.ir.27", null }
         };
 
+        // Tempo de cada passo da abertura, em ms, para o registro
+        static readonly System.Text.StringBuilder steps = new System.Text.StringBuilder(); static int stepAt;
+        static void Step(string name) { int t = Environment.TickCount & int.MaxValue; steps.Append(name + "=" + (t - (stepAt == 0 ? mainAt : stepAt)) + " "); stepAt = t; }
+        static int mainAt;       // quando o codigo do Deckline comecou a rodar, para o registro da abertura
+
         [STAThread]
         static int Main(string[] args)
         {
-            Config.Load(); Lang.Load();
+            mainAt = Environment.TickCount & int.MaxValue; Config.Load(); Lang.Load(); Step("config");
             if (args.Length > 0 && args[0].StartsWith("--teste")) return Diag.Run(args);
             showMsg = Native.RegisterWindowMessage("Deckline.Mostrar");
             bool first;
@@ -64,6 +69,7 @@ namespace Deckline
                 // Desenho por software: evita carregar o driver de video (dezenas de MB) para uma janela tao pequena
                 RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
                 var app = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+                Step("wpf");
                 app.DispatcherUnhandledException += delegate(object s, DispatcherUnhandledExceptionEventArgs e) { Log(e.Exception); e.Handled = true; };
                 app.Startup += delegate
                 {
@@ -76,22 +82,29 @@ namespace Deckline
 
         void Begin()
         {
-            Ui.ApplyTheme();
+            Step("inicio"); Ui.ApplyTheme(); Step("tema");
             var p = new HwndSourceParameters("Deckline.Host") { Width = 0, Height = 0, WindowStyle = unchecked((int)0x80000000), ExtendedWindowStyle = Native.WS_EX_TOOLWINDOW };
             host = new HwndSource(p); host.AddHook(WndProc);
             taskbarCreated = Native.RegisterWindowMessage("TaskbarCreated");
 
-            Audio = new AudioManager(); Displays = new DisplayManager(); Battery = new BatteryMonitor();
+            Step("janela"); Audio = new AudioManager(); Step("som"); Displays = new DisplayManager(); Battery = new BatteryMonitor(); Step("monitor+bateria");
             Audio.DevicesChanged += Post(delegate { Audio.Refresh(); AudioUi(); });
             Audio.VolumeChanged += Post(AudioUi);
             Displays.Changed += Post(RefreshDisplayUi);
             Displays.Failed += delegate(string s) { Dispatcher.BeginInvoke(new Action(delegate { Tray.Balloon(host.Handle, s); })); };
             Battery.Changed += Post(delegate { bar.UpdateBattery(); SyncPanel("bateria"); });
 
-            Stats.Update();
-            bar = new Bar(this); bar.Show();
+            Step("eventos"); Stats.Update(); Step("cpu+rede");
+            bar = new Bar(this); Step("barra"); bar.Show(); Step("mostrar");
+            // Depois de a barra aparecer na tela
+            Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(delegate
+            {
+                int t = Environment.TickCount; Audio.Refresh(); Audio.Listen(); AudioUi();
+                t = Environment.TickCount - t; if (t > 1000) Log("inicio: o som respondeu em " + t + " ms");
+            }));
+            int shown = Environment.TickCount & int.MaxValue;
             Displays.Refresh(); Battery.Start();
-            trayOk = Tray.Add(host.Handle);
+            trayOk = AddTray();
             RegisterHotkeys();
             DesktopIcons.Apply();
             TaskbarMouse.Notify = delegate(string s) { Dispatcher.BeginInvoke(new Action(delegate { Tray.Balloon(host.Handle, s); })); };
@@ -116,7 +129,10 @@ namespace Deckline
             trayClick = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(Native.GetDoubleClickTime()) };
             trayClick.Tick += delegate { trayClick.Stop(); ShowMenu(); };
             int up = Environment.TickCount & int.MaxValue;
-            if (up < 600000) Log("inicio: pronto " + up / 1000 + " s depois de ligar o PC");
+            if (up < 600000)
+                using (System.Diagnostics.Process me = System.Diagnostics.Process.GetCurrentProcess())
+                    Log("inicio: pronto " + up / 1000 + " s depois de ligar o PC (o Windows abriu aos " + (int)(up / 1000.0 - (DateTime.Now - me.StartTime).TotalSeconds) + " s, o programa comecou a rodar aos " + mainAt / 1000 + " s, a barra apareceu aos " + shown / 1000 + " s)");
+            Step("resto"); if (up < 600000) Log("inicio: passos em ms: " + steps);
             ThreadPool.QueueUserWorkItem(delegate { Autostart.Migrate(); });
             TrimSoon();      // a abertura carrega bastante coisa que nao volta a ser usada
         }
@@ -132,6 +148,9 @@ namespace Deckline
             };
         }
 
+        // Com o Explorador ocupado, por o icone na bandeja segura o programa por varios segundos: tenta de novo no proximo segundo
+        bool AddTray() { IntPtr t = Native.FindWindow("Shell_TrayWnd", null); return t != IntPtr.Zero && Native.Answers(t, 60) && Tray.Add(host.Handle); }
+
         void Tick()
         {
             if (Displays.Away) return;
@@ -145,7 +164,7 @@ namespace Deckline
             bar.Tick();
             if (Displays.AnyAway && Environment.TickCount / 1000 % 5 == 0) Displays.RefreshValues();
             // Aberto junto com o Windows, o widget pode chegar antes da barra de tarefas e do servico de som
-            if (!trayOk) trayOk = Tray.Add(host.Handle);
+            if (!trayOk) trayOk = AddTray();
             if (audioRetries > 0 && --audioRetries % 2 == 0)
             {
                 if (Audio.Output != null && Audio.Listening) audioRetries = 0;
@@ -172,7 +191,7 @@ namespace Deckline
             else if (msg == (int)taskbarCreated)
             {
                 // O Explorer reiniciou: a barra anexada foi destruida junto com a barra de tarefas
-                trayOk = Tray.Add(host.Handle);
+                trayOk = AddTray();
                 trayHiderIn = 3;          // esconde de novo os icones da bandeja quando a barra nova assentar
                 bool hid = bar.UserHidden;
                 try { bar.Close(); } catch (InvalidOperationException) { }
@@ -502,7 +521,8 @@ namespace Deckline
                 o.AppendLine("troca terminou=" + ok + " em " + sw.ElapsedMilliseconds + " ms, entrada final=" + Config.DefaultInputName(dm.Monitors[0].Input));
             }
             foreach (BatteryItem b in BatteryMonitor.Scan()) o.AppendLine("bateria " + b.Name + ": " + b.Text + (b.Charging ? " carregando" : "") + (b.IsController ? "" : " (nao e controle)"));
-            foreach (AudioDevice d in new AudioManager().Devices) o.AppendLine((d.IsInput ? "entrada " : "saida ") + (d.IsDefault ? "* " : "  ") + d.Name + " | " + d.FullName + " | vol " + d.Volume + (d.Muted ? " mudo" : ""));
+            var am = new AudioManager(); am.Refresh();
+            foreach (AudioDevice d in am.Devices) o.AppendLine((d.IsInput ? "entrada " : "saida ") + (d.IsDefault ? "* " : "  ") + d.Name + " | " + d.FullName + " | vol " + d.Volume + (d.Muted ? " mudo" : ""));
             var g1 = new GpuStats(); for (int i = 0; i < 4; i++) { g1.Update(); Thread.Sleep(700); }
             o.AppendLine("gpu " + g1.Usage + "%");
             var t1 = new Temps(); t1.Read(); o.AppendLine("temperatura cpu " + t1.Cpu.Value + " gpu " + t1.Gpu.Value + " (-1 = sem sensor)");

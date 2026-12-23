@@ -60,6 +60,9 @@ namespace Deckline
         [DllImport("user32")] public static extern IntPtr GetForegroundWindow();
         [DllImport("user32")] public static extern bool SetForegroundWindow(IntPtr h);
         [DllImport("user32")] public static extern bool GetCursorPos(out POINT p);
+        [DllImport("user32")] static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, IntPtr l, uint f, uint ms, out IntPtr r);
+        // A janela esta respondendo agora? (mensagem vazia, com limite de tempo)
+        public static bool Answers(IntPtr h, uint ms) { IntPtr r; return SendMessageTimeout(h, 0, IntPtr.Zero, IntPtr.Zero, 2, ms, out r) != IntPtr.Zero; }
         [DllImport("user32")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int hh, uint f);
         [DllImport("user32", EntryPoint = "GetWindowLongPtrW")] public static extern IntPtr GetWindowLongPtr(IntPtr h, int i);
         [DllImport("user32", EntryPoint = "SetWindowLongPtrW")] public static extern IntPtr SetWindowLongPtr(IntPtr h, int i, IntPtr v);

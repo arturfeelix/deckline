@@ -55,7 +55,7 @@ namespace Deckline
             else if (tab == "som") Sound();
             else if (tab == "monitor") Monitor();
             else if (tab == "atalhos") Shortcuts();
-            else if (tab == "windows") { DesktopPart(); TaskbarPart(); if (Environment.OSVersion.Version.Build >= 22000) TrayPart(); }
+            else if (tab == "windows") { DesktopPart(); if (ContextMenus.Available) MenuPart(); TaskbarPart(); if (Environment.OSVersion.Version.Build >= 22000) TrayPart(); }
             else { Looks(); Behavior(); Updates(); }
         }
 
@@ -171,6 +171,27 @@ namespace Deckline
             Head(Lang.T("Área de trabalho", "Desktop"));
             Toggle(Lang.T("Clique duplo oculta ou mostra os ícones", "Double-click hides or shows the icons"), "area.cliqueduplo", false, DesktopIcons.Apply);
             Note(Lang.T("Clique duas vezes em um lugar vazio da área de trabalho. O Windows lembra a escolha ao desligar o PC.", "Double-click an empty spot on the desktop. Windows remembers the choice after you shut down."));
+        }
+
+        void MenuPart()
+        {
+            Head(Lang.T("Menu do botão direito", "Right-click menu"));
+            CheckBox c = Check(Lang.T("Mostrar o menu completo direto", "Show the full menu right away"), ContextMenus.Full);
+            RoutedEventHandler changed = delegate
+            {
+                try { ContextMenus.Full = c.IsChecked == true; } catch (Exception ex) { App.Log(ex); }
+                Build();
+            };
+            c.Checked += changed; c.Unchecked += changed;
+            if (ContextMenus.Pending)
+            {
+                Grid g = Line(Lang.T("Falta reiniciar o Explorador para valer", "Restart File Explorer to apply"));
+                Button b = Ui.Btn(Lang.T("Reiniciar agora", "Restart now"), delegate { ContextMenus.RestartExplorer(); Build(); });
+                Ui.Paint(b, Button.BackgroundProperty, "Accent"); Ui.Paint(b, Button.ForegroundProperty, "OnAccent");
+                Put(g, 1, b);
+                Note(Lang.T("A barra de tarefas some por alguns segundos e volta. As janelas de pastas abertas fecham, e uma cópia de arquivos em andamento é interrompida. Os outros programas continuam abertos. Se preferir, vale também depois de reiniciar o PC.", "The taskbar disappears for a few seconds and comes back. Open folder windows close, and any file copy in progress is interrupted. Your other apps stay open. If you prefer, it also applies after you restart the PC."));
+            }
+            else Note(Lang.T("Abre a lista completa na área de trabalho e nas pastas, sem passar por \"Mostrar mais opções\". É um ajuste do próprio Windows, só para o seu usuário, e continua valendo com o Deckline fechado. Desligue aqui para voltar ao menu do Windows 11.", "Opens the full list on the desktop and in folders, without going through \"Show more options\". It is a setting of Windows itself, only for your user, and it stays on while Deckline is closed. Turn it off here to go back to the Windows 11 menu."));
         }
 
         void TaskbarPart()

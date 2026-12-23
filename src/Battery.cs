@@ -206,7 +206,10 @@ namespace Deckline
                 try
                 {
                     BatteryItem it = ReadOne(path, l);
-                    if (it != null && !l.Any(x => x.Key == it.Key)) l.Add(it);
+                    if (it == null) continue;
+                    // O mesmo controle no cabo e no Bluetooth ao mesmo tempo: fica um so, o do cabo
+                    int same = l.FindIndex(x => x.Key == it.Key);
+                    if (same < 0) l.Add(it); else if (it.Wired && !l[same].Wired) l[same] = it;
                 }
                 catch (Exception ex) { App.Log(ex); }
             }
@@ -228,13 +231,21 @@ namespace Deckline
                 var caps = new ushort[40]; HidP_GetCaps(pp, caps); HidD_FreePreparsedData(pp);
                 int inLen = caps[2], outLen = caps[3], featLen = caps[4];
                 bool known = a.vid == 0x046D || a.vid == 0x054C || a.vid == 0x2DC8 || a.vid == 0x057E;
-                if (!known || limited) { BatteryItem g = GenericBattery.FromHid(h, path, caps); if (g != null && !l.Any(x => x.Key == g.Key)) l.Add(g); return null; }
+                bool bt = path.IndexOf("{00001124", StringComparison.OrdinalIgnoreCase) >= 0 || path.IndexOf("{00001812", StringComparison.OrdinalIgnoreCase) >= 0;
+                if (!known || limited)
+                {
+                    BatteryItem g = GenericBattery.FromHid(h, path, caps);
+                    // Controle que informa o endereco dele: a mesma chave no cabo, no Bluetooth e na leitura do Windows
+                    if (g != null && g.IsController) { string id = Serial(h, path); if (Regex.IsMatch(id, "^(?!0000)[0-9A-F]{12}$")) g.Key = "bt:" + id; }
+                    if (g != null && !l.Any(x => x.Key == g.Key)) l.Add(g);
+                    return null;
+                }
                 if (a.vid == 0x046D) { Logitech.Read(h, path, a.pid, caps[1], caps[0], inLen, outLen, l); return null; }
                 if (caps[1] != 1 || (caps[0] != 5 && caps[0] != 4) || inLen < 10) return null; // so joystick/gamepad
-                bool bt = path.IndexOf("{00001124", StringComparison.OrdinalIgnoreCase) >= 0 || path.IndexOf("{00001812", StringComparison.OrdinalIgnoreCase) >= 0;
                 var it = new BatteryItem { Key = "bt:" + Serial(h, path) };
+                if (a.vid == 0x054C && !bt) SonyMac(h, a.pid, featLen, it);
                 if (a.vid == 0x054C) return Sony(h, a.pid, bt, inLen, featLen, it) ? it : null;
-                if (a.vid == 0x2DC8) { it.Name = "8BitDo"; return EightBitDo(h, a.pid, inLen, featLen, it) ? it : null; }
+                if (a.vid == 0x2DC8) { it.Name = "8BitDo"; return EightBitDo(h, a.pid, bt, inLen, featLen, it) ? it : null; }
                 if (a.pid == 0x2009) { it.Name = "Switch Pro"; return SwitchPro(h, inLen, outLen, it) ? it : null; }
                 return null;
             }
@@ -249,6 +260,22 @@ namespace Deckline
                 if (s.Length > 0) return s;
             }
             return path;
+        }
+
+        // No cabo muitos controles nao informam o numero de serie do jeito comum, e o mesmo controle aparecia duas vezes
+        // com o Bluetooth ligado. O endereco Bluetooth dele vem em relatorios proprios (so leitura, os mesmos que a SDL e
+        // o driver do Linux usam), de tras para a frente. Se nao vier, a chave continua a de antes.
+        static void SetMac(BatteryItem it, byte[] f, int at)
+        {
+            string s = ""; for (int i = at + 5; i >= at; i--) s += f[i].ToString("X2");
+            if (f[at + 5] == 0 && f[at + 4] == 0 || s == "FFFFFFFFFFFF") return;
+            it.Key = "bt:" + s;
+        }
+
+        static void SonyMac(SafeFileHandle h, int pid, int featLen, BatteryItem it)
+        {
+            var f = new byte[Math.Max(64, featLen)]; f[0] = (byte)(pid == 0x0CE6 || pid == 0x0DF2 ? 0x09 : 0x12);
+            if (HidD_GetFeature(h, f, f.Length)) SetMac(it, f, 1);
         }
 
         static bool Sony(SafeFileHandle h, int pid, bool bt, int inLen, int featLen, BatteryItem it)
@@ -283,13 +310,18 @@ namespace Deckline
             return true;
         }
 
-        static bool EightBitDo(SafeFileHandle h, int pid, int inLen, int featLen, BatteryItem it)
+        static bool EightBitDo(SafeFileHandle h, int pid, bool bt, int inLen, int featLen, BatteryItem it)
         {
             if (pid >= 0x301B && pid <= 0x301D) return false;        // Ultimate 2C: nao envia bateria
             if (pid == 0x6011 || pid == 0x6012 || pid == 0x202F || pid == 0x2067)
             {
                 // Ultimate 2 e 3 ja mandam a bateria; no Ultimate 2 so a partir do firmware 1.03 (relatorio de 34 bytes)
                 if (inLen < ((pid & 0xFFF0) == 0x6010 ? 34 : 15)) return false;
+                if (pid == 0x202F && !bt)
+                {
+                    var q = new byte[Math.Max(64, featLen)]; q[0] = 0x30;
+                    if (HidD_GetFeature(h, q, q.Length)) SetMac(it, q, 11);
+                }
             }
             else
             {
@@ -297,6 +329,7 @@ namespace Deckline
                 // No modo Xbox (XInput) ele nao existe, e o controle nao informa a bateria ao Windows.
                 var f = new byte[Math.Max(64, featLen)]; f[0] = 0x06;
                 if (!HidD_GetFeature(h, f, f.Length)) return false;
+                if (!bt) SetMac(it, f, 5);
             }
             byte[] r = ReadReport(h, inLen, 600, 0x04) ?? ReadReport(h, inLen, 300, 0x01);
             if (r == null || r.Length < 15) return false;

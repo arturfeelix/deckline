@@ -6,6 +6,25 @@
 
 ## English
 
+### 1.3.0
+
+**New**
+
+- **Full right-click menu** (Windows 11). Right-clicking the desktop, files and folders opens the complete list right away, without going through **Show more options**. Turn it on in **Settings → Windows → Right-click menu**.
+  - It starts off, and it is a setting of Windows itself, only for your user. File Explorer has to restart to apply it: Deckline shows a button for that, and it also applies after you restart the PC.
+  - Turn it off in the same place to go back to the Windows 11 menu. Uninstalling Deckline also brings it back.
+
+**Improved**
+
+- **Deckline should show up sooner when the PC starts.** Attached to the taskbar, the bar could stay invisible while Windows was still loading. Now it no longer waits for the sound to respond, and waits less for File Explorer. The gain depends on the PC and on how many apps open at startup.
+
+**Fixed**
+
+- **The same controller showing up twice** when connected by cable and Bluetooth at the same time. Confirmed on the DualSense. The same protection was added for the DualShock 4, the DualSense Edge, 8BitDo controllers and generic controllers that report their own address, but it hasn't been tested on those yet.
+- **Double-clicking the desktop** to hide or show the icons sometimes did nothing, mainly right after turning on the PC.
+
+**Updating:** if you have 1.1.0 or later, open **Settings → General → Updates** and click **Update**.
+
 ### 1.2.0
 
 **New**
@@ -49,6 +68,25 @@
 ---
 
 ## Português
+
+### 1.3.0
+
+**Novidades**
+
+- **Menu completo no botão direito** (Windows 11). Clicar com o botão direito na área de trabalho, em arquivos e em pastas abre a lista completa direto, sem passar por **Mostrar mais opções**. Ligue em **Configurações → Windows → Menu do botão direito**.
+  - Vem desligado, e é um ajuste do próprio Windows, só para o seu usuário. O Explorador de Arquivos precisa reiniciar para valer: o Deckline mostra um botão para isso, e também vale depois de reiniciar o PC.
+  - Para voltar ao menu do Windows 11, desligue no mesmo lugar. Desinstalar o Deckline também traz ele de volta.
+
+**Melhorias**
+
+- **O Deckline deve aparecer mais cedo quando o PC liga.** Anexada à barra de tarefas, a barra podia ficar invisível enquanto o Windows ainda carregava. Agora ela não espera mais o som responder, e espera menos pelo Explorador. O ganho depende do PC e de quantos programas abrem no início.
+
+**Correções**
+
+- **O mesmo controle aparecia duas vezes** quando estava ligado pelo cabo e pelo Bluetooth ao mesmo tempo. Confirmado no DualSense. A mesma proteção foi colocada para o DualShock 4, o DualSense Edge, os controles 8BitDo e os genéricos que informam o próprio endereço, mas ainda não foi testada neles.
+- **O clique duplo na área de trabalho**, que esconde ou mostra os ícones, às vezes não fazia nada, principalmente logo depois de ligar o PC.
+
+**Para atualizar:** quem tem a 1.1.0 ou mais nova abre **Configurações → Geral → Atualizações** e clica em **Atualizar**.
 
 ### 1.2.0
 
