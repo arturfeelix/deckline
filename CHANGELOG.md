@@ -6,6 +6,22 @@
 
 ## English
 
+### 1.4.0
+
+**New**
+
+- **Ultra-compact mode.** The bar gets much narrower: small icons with the number right below them. Brightness and volume show only the icon, and the number appears for a moment while you change it.
+  - Pick it in **Settings → General → Bar size**: **Normal**, **Compact** or **Ultra-compact**. It applies to the horizontal bar.
+
+**Improved**
+
+- **New colors in the Colorful and Dracula themes.** Several icons had the same or very similar colors. Now each icon has its own, in light and dark modes. In Dracula, only the internet arrows repeat colors from other items.
+- **The controller icon only shows while a controller is connected.** It used to stay on the bar all the time.
+- **The charging symbol sits right next to the device icon**, instead of after the number.
+- **New default layout for new installs:** ultra-compact, attached to the taskbar next to the Windows tray, with internet speed first. The microphone and the mouse and keyboard battery start off; turn them on in the settings. If you are updating, your bar stays the way you left it.
+
+**Updating:** if you have 1.1.0 or later, open **Settings → General → Updates** and click **Update**.
+
 ### 1.3.0
 
 **New**
@@ -68,6 +84,22 @@
 ---
 
 ## Português
+
+### 1.4.0
+
+**Novidades**
+
+- **Modo ultracompacto.** A barra fica bem mais estreita: ícones pequenos com o número logo embaixo. O brilho e o volume mostram só o ícone, e o número aparece por um instante enquanto você muda o valor.
+  - Escolha em **Configurações → Geral → Tamanho da barra**: **Normal**, **Compacto** ou **Ultracompacto**. Vale para a barra deitada.
+
+**Melhorias**
+
+- **Cores novas nos temas Colorido e Drácula.** Vários ícones tinham cores iguais ou muito parecidas. Agora cada ícone tem a sua, nos modos claro e escuro. No Drácula, só as setas da internet repetem cores de outros itens.
+- **O ícone do controle só aparece com um controle conectado.** Antes ele ficava na barra o tempo todo.
+- **O símbolo de carga fica ao lado do ícone do aparelho**, e não mais depois do número.
+- **Nova disposição padrão para quem instala agora:** ultracompacta, presa à barra de tarefas ao lado da bandeja do Windows, com a velocidade da internet primeiro. O microfone e a bateria do mouse e do teclado começam desligados; dá para ligar nas configurações. Quem está atualizando continua com a barra do jeito que deixou.
+
+**Para atualizar:** quem tem a 1.1.0 ou mais nova abre **Configurações → Geral → Atualizações** e clica em **Atualizar**.
 
 ### 1.3.0
 

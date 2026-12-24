@@ -84,7 +84,8 @@ namespace Deckline
         void Behavior()
         {
             Head(Lang.T("Comportamento", "Behavior"));
-            Toggle(Lang.T("Modo compacto (só ícones e números)", "Compact mode (icons and numbers only)"), "compacta", false, app.RebuildBar);
+            Choice(Lang.T("Tamanho da barra", "Bar size"), "modo", Bar.Mode, new[] { "normal", Lang.T("Normal", "Normal"), "compacto", Lang.T("Compacto", "Compact"), "ultra", Lang.T("Ultracompacto", "Ultra-compact") }, app.RebuildBar);
+            Note(Lang.T("O ultracompacto põe os números pequenos embaixo dos ícones, e o brilho e o volume só mostram o número enquanto mudam. Vale para a barra deitada.", "Ultra-compact puts small numbers under the icons, and brightness and volume only show their number while changing. It applies to the horizontal bar."));
             Toggle(Lang.T("Anexar à barra de tarefas", "Attach to the taskbar"), "anexada", false, app.RebuildBar);
             Choice(Lang.T("Formato da barra solta", "Floating bar shape"), "formato", Config.Get("formato", "horizontal"), new[] { "horizontal", Lang.T("Deitada", "Horizontal"), "vertical", Lang.T("Em pé", "Vertical") }, app.RebuildBar);
             Note(Lang.T("Anexada a uma barra de tarefas na esquerda ou na direita, ela fica em pé sozinha. No topo ou embaixo, fica deitada.", "When attached to a taskbar on the left or right, it stands upright on its own. On the top or bottom, it lies flat."));

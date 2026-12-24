@@ -14,7 +14,7 @@ using System.Windows.Threading;
 
 [assembly: AssemblyTitle("Deckline")]
 [assembly: AssemblyProduct("Deckline")]
-[assembly: AssemblyVersion("1.3.0.0")]
+[assembly: AssemblyVersion("1.4.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 
 namespace Deckline
@@ -336,7 +336,13 @@ namespace Deckline
         public void ApplyLanguage() { Lang.Load(); ClosePanel(); RebuildBar(); if (trayOk) Tray.Add(host.Handle); Battery.Poke(); }
 
         public void ToggleDock() { Config.Set("anexada", !Config.Bool("anexada", false)); RebuildBar(); if (settings != null) settings.Build(); }
-        public void ToggleCompact() { Config.Set("compacta", !Config.Bool("compacta", false)); RebuildBar(); if (settings != null) settings.Build(); }
+        // Pelo menu: vai para o normal e volta para o compacto que estava em uso
+        public void ToggleCompact()
+        {
+            string m = Bar.Mode; if (m != "normal") Config.Set("modo.volta", m);
+            Config.Set("modo", m != "normal" ? "normal" : Config.Get("modo.volta", "") == "ultra" ? "ultra" : "compacto"); RebuildBar();
+            if (settings != null) settings.Build();
+        }
         public void RebuildBar() { ClosePanel(); bar.Rebuild(); }
         public bool BarArranging { get { return bar.Arranging; } }
         public void ToggleArranging() { bar.Arranging = !bar.Arranging; bar.Rebuild(); }

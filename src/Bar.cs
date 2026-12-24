@@ -14,7 +14,7 @@ namespace Deckline
     {
         readonly App app;
         IntPtr hwnd;
-        bool docked, compact, hiddenByFullscreen, vertical;
+        bool docked, compact, ultra, hiddenByFullscreen, vertical;
         public bool Vertical { get { return vertical; } }
         public bool UserHidden;
 
@@ -49,6 +49,7 @@ namespace Deckline
                 if (devTxt != null) devTxt.Visibility = Visibility.Collapsed;
                 if (micTxt != null) micTxt.Visibility = Visibility.Collapsed;
                 if (inputTxt != null) inputTxt.Visibility = Visibility.Collapsed;
+                if (ultra) { Level(brightTxt, false); Level(volTxt, false); }
             };
 
             SourceInitialized += delegate
@@ -152,15 +153,22 @@ namespace Deckline
             Place();
         }
 
+        // Tamanho da barra: "normal", "compacto" ou "ultra". Antes so existia a chave "compacta"
+        public static string Mode
+        {
+            get { string m = Config.Get("modo", ""); return m == "normal" || m == "compacto" || m == "ultra" ? m : Config.Bool("compacta", false) ? "compacto" : "normal"; }
+        }
+
         public void Rebuild()
         {
             RECT tb; int tl;
-            compact = Config.Bool("compacta", false);
+            compact = Mode != "normal";
             bool tbVert = false; tb = new RECT();
             docked = Config.Bool("anexada", false) && Taskbar(out tb, out tl, out tbVert);
             // Em pe: anexada a uma barra de tarefas na esquerda ou na direita, ou solta se a pessoa escolheu
             vertical = docked ? tbVert : Config.Get("formato", "horizontal") == "vertical";
             if (vertical) compact = true;          // nomes nao cabem na largura de um icone
+            ultra = !vertical && Mode == "ultra";  // em pe os numeros ja ficam embaixo dos icones
             IntPtr owner = docked ? Native.FindWindow("Shell_TrayWnd", null) : IntPtr.Zero;
             // Presa a barra de tarefas, a nossa janela espera o Explorador para tudo: no login ele fica ocupado e a barra
             // demorava uns 30 s a mais para aparecer. Se ele nao responde, ela aparece solta por cima e se prende depois.
@@ -215,22 +223,25 @@ namespace Deckline
             if (b)
             {
                 brightTxt = Value();
-                nextId = "brilho"; brightSeg = Add(row, Pair("", brightTxt, "Sun"), Hint(Lang.T("Brilho do monitor", "Monitor brightness"), "brilho", Lang.T("ajustar", "adjust"), Lang.T("mais opções", "more options")), Wheel("brilho", app.StepBrightness), delegate { app.ShowPanel("tela", brightSeg); });
+                nextId = "brilho"; brightSeg = Add(row, Pair("", brightTxt, "Sun"), Hint(Lang.T("Brilho do monitor", "Monitor brightness"), "brilho", Lang.T("ajustar", "adjust"), Lang.T("mais opções", "more options")), Wheel("brilho", delegate(int k) { app.StepBrightness(k); ShowLevel(brightTxt); }), delegate { app.ShowPanel("tela", brightSeg); });
+                if (ultra) Narrow(brightSeg);
             }
             if (v)
             {
                 volTxt = Value();
                 StackPanel p = Pair("", volTxt, "Snd"); volIcon = (TextBlock)p.Children[0];
-                volIcon.Width = 18;
+                if (!ultra) volIcon.Width = 18;
                 bool vp = Controls.ClickOpens("vol");
-                nextId = "vol"; volSeg = Add(row, p, Hint("Volume", "vol", Lang.T("ajustar", "adjust"), vp ? Lang.T("abrir os controles de som", "open the sound controls") : Lang.T("ligar/desligar o som", "mute/unmute")), Wheel("vol", app.StepVolume), delegate { if (vp) app.ShowPanel("audio", volSeg); else app.ToggleMute(); });
+                nextId = "vol"; volSeg = Add(row, p, Hint("Volume", "vol", Lang.T("ajustar", "adjust"), vp ? Lang.T("abrir os controles de som", "open the sound controls") : Lang.T("ligar/desligar o som", "mute/unmute")), Wheel("vol", delegate(int k) { app.StepVolume(k); ShowLevel(volTxt); }), delegate { if (vp) app.ShowPanel("audio", volSeg); else app.ToggleMute(); });
+                if (ultra) Narrow(volSeg);
             }
             if (sd)
             {
                 devTxt = Ui.Text("", 12.5, "Fg"); if (compact) { devTxt.MaxWidth = 128; devTxt.Visibility = Visibility.Collapsed; } else devTxt.Width = docked ? 90 : 128; devTxt.Margin = new Thickness(7, 0, 0, 0);
                 var d = new StackPanel { Orientation = Orientation.Horizontal };
-                devIcon = Ui.Icon("\uE7F5", 15, "Snd"); d.Children.Add(devIcon); d.Children.Add(devTxt);
+                devIcon = Ui.Icon("\uE7F5", 15, "Dev"); d.Children.Add(devIcon); d.Children.Add(devTxt);
                 nextId = "som"; devSeg = Add(row, d, "", Wheel("som", CycleDevice), delegate { if (Controls.ClickOpens("som")) app.ShowPanel("audio", devSeg); else CycleDevice(-1); });
+                if (ultra) { Tight((Border)devSeg); devIcon.FontSize = 14; }
             }
             if (mc)
             {
@@ -238,6 +249,7 @@ namespace Deckline
                 var d = new StackPanel { Orientation = Orientation.Horizontal };
                 micIcon = Ui.Icon("\uE720", 15, "Snd"); micIcon.Width = 16; d.Children.Add(micIcon); d.Children.Add(micTxt);
                 nextId = "mic"; micSeg = Add(row, d, "", Wheel("mic", CycleMic), delegate { if (Controls.ClickOpens("mic")) app.ShowPanel("audio", micSeg); else app.ToggleMicMute(); });
+                if (ultra) { Tight((Border)micSeg); micIcon.FontSize = 14; }
             }
             if (n)
             {
@@ -245,6 +257,7 @@ namespace Deckline
                 var p = new StackPanel { Orientation = Orientation.Horizontal };
                 p.Children.Add(Ui.Icon("", 15, "Scr")); p.Children.Add(inputTxt);
                 nextId = "entrada"; inputSeg = Add(row, p, "", Wheel("entrada", delegate(int k) { app.StepInput(k); Reveal(inputTxt); }), delegate { if (Controls.ClickOpens("entrada")) app.ShowPanel("tela", inputSeg); else app.SwitchToTarget(); });
+                if (ultra) { Tight((Border)inputSeg); ((TextBlock)p.Children[0]).FontSize = 14; }
             }
 
             if (Config.Bool("ver.relogio", false))
@@ -277,7 +290,7 @@ namespace Deckline
 
 // ---------- Ordem dos itens ----------
 
-        public static readonly string[] DefaultOrder = { "cpu", "gpu", "ram", "rede", "bateria", "brilho", "vol", "som", "mic", "entrada", "relogio" };
+        public static readonly string[] DefaultOrder = { "rede", "cpu", "gpu", "ram", "bateria", "brilho", "vol", "entrada", "mic", "som", "relogio" };
         public bool Arranging;                  // destravada pelo menu: arrastar muda a ordem, clique e scroll nao fazem nada
         string nextId; FrameworkElement moving;
 
@@ -358,7 +371,8 @@ namespace Deckline
         }
         // CPU, GPU e RAM: largura para dois digitos; so cresce no raro "100%"
         TextBlock Usage() { TextBlock t = Value(); t.Width = double.NaN; t.MinWidth = 25; t.Margin = new Thickness(4, 0, 0, 0); return t; }
-        void Tight(Border b) { if (vertical) return; double p = compact ? 3 : 4; b.Padding = new Thickness(p, 0, p, 0); }
+        static void Narrow(FrameworkElement b) { ((Border)b).Padding = new Thickness(2, 0, 2, 0); }
+        void Tight(Border b) { if (vertical) return; double p = ultra ? 2 : compact ? 3 : 4; b.Padding = new Thickness(p, 0, p, 0); }
         // Colado na seta; a largura fixa cabe "12,3 MB/s" e impede a barra de mudar de tamanho a cada segundo
         string Short(string speed) { return vertical ? speed.Replace("/s", "").Replace(" ", "") : speed; }
         TextBlock Small() { TextBlock t = Ui.Text("", vertical ? 9.5 : 10.5, "Fg"); t.Width = vertical ? double.NaN : 48; t.Margin = new Thickness(vertical ? 2 : 3, 0, 0, 0); return t; }
@@ -376,8 +390,38 @@ namespace Deckline
         StackPanel Pair(string glyph, TextBlock v, string color)
         {
             var p = new StackPanel { Orientation = Orientation.Horizontal };
-            p.Children.Add(Ui.Icon(glyph, 15, color)); p.Children.Add(v); return Stand(p);
+            p.Children.Add(Ui.Icon(glyph, 15, color)); p.Children.Add(v);
+            if (ultra) { Mini(p); Level(v, false); return p; }
+            return Stand(p);
         }
+        // Ultracompacto: icone menor em cima e o numero embaixo. "100%" passa um pouco da largura (margem negativa), para a barra nao mudar de tamanho
+        StackPanel Mini(StackPanel p)
+        {
+            p.Orientation = Orientation.Vertical; p.VerticalAlignment = VerticalAlignment.Center; p.MinWidth = 22;
+            var icon = (FrameworkElement)p.Children[0]; icon.HorizontalAlignment = HorizontalAlignment.Center;
+            TextBlock i = icon as TextBlock; if (i != null) i.FontSize = 12; else { ((System.Windows.Shapes.Path)icon).Stretch = Stretch.Uniform; icon.Width = 14; icon.Height = 12; }     // o traco continua com 1 px, nitido
+            Tiny((TextBlock)p.Children[1]); return p;
+        }
+        static void Tiny(TextBlock t)
+        {
+            t.FontSize = 9.5; t.FontWeight = FontWeights.SemiBold; t.Width = double.NaN; t.MinWidth = 0; t.Margin = new Thickness(-4, 1, -4, 0);
+            t.LineHeight = 11; t.LineStackingStrategy = LineStackingStrategy.BlockLineHeight; t.HorizontalAlignment = HorizontalAlignment.Center;
+        }
+        // Brilho e volume no ultracompacto: so o icone; o numero aparece embaixo enquanto o valor muda
+        static void Level(TextBlock t, bool show)
+        {
+            if (t == null) return;
+            t.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+            ((TextBlock)((Panel)t.Parent).Children[0]).FontSize = show ? 12 : 14;
+        }
+        void ShowLevel(TextBlock t) { if (!ultra || t == null) return; Level(t, true); conceal.Stop(); conceal.Start(); }
+        // Mudou por qualquer caminho (rodinha, teclado, barra de tarefas): mostra. A primeira leitura nao conta
+        void PutLevel(TextBlock t, string s)
+        {
+            string old = t.Text; Ui.Put(t, s);
+            if (old.Length > 0 && old != "—" && s != "—" && old != s) ShowLevel(t);
+        }
+        static string Pct(int v) { return v + "%"; }
         // Em pe: o que estava lado a lado vai um embaixo do outro, centralizado
         StackPanel Stand(StackPanel p)
         {
@@ -396,7 +440,7 @@ namespace Deckline
             var p = new StackPanel { Orientation = Orientation.Horizontal };
             p.Children.Add(icon);
             if (!compact) { TextBlock l = Ui.Text(label, 11, "Dim"); l.Margin = new Thickness(4, 0, 0, 0); p.Children.Add(l); }
-            p.Children.Add(v); return Stand(p);
+            p.Children.Add(v); return ultra ? Mini(p) : Stand(p);
         }
         static Action<int> Wheel(string item, Action<int> act) { return Controls.Wheel(item) ? act : null; }
         // A dica so fala do scroll quando ele esta valendo para aquele item
@@ -447,20 +491,20 @@ namespace Deckline
             SysStats s = app.Stats;
             if (cpu != null)
             {
-                Ui.Put(cpu, s.Cpu + "%");
+                Ui.Put(cpu, Pct(s.Cpu));
                 int t = app.Temps.Cpu.Value;
                 Heat(cpu, app.Temps.Cpu, "Cpu"); Tint(cpu, "Cpu", s.Cpu);
                 Tip(cpu, Lang.T("Processador: ", "Processor: ") + s.Cpu + Lang.T("% em uso\n", "% in use\n") + (t < 0 ? Lang.T("Temperatura: abra o MSI Afterburner para ver", "Temperature: open MSI Afterburner to see it") : Lang.T("Temperatura: ", "Temperature: ") + t + " °C") + "\n" + Lang.T("Clique: Gerenciador de Tarefas", "Click: Task Manager"));
             }
             if (ram != null)
             {
-                Ui.Put(ram, s.Ram + "%"); Tint(ram, "Ram", s.Ram);
+                Ui.Put(ram, Pct(s.Ram)); Tint(ram, "Ram", s.Ram);
                 Tip(ram, string.Format(Lang.Numbers, Lang.T("Memória: {0:0.0} de {1:0} GB em uso", "Memory: {0:0.0} of {1:0} GB in use"), s.RamUsedGb, s.RamTotalGb) + "\n" + Lang.T("Clique: Gerenciador de Tarefas", "Click: Task Manager"));
             }
             if (gpu != null)
             {
                 int g = app.Gpu.Usage, t = app.Temps.Gpu.Value;
-                Ui.Put(gpu, g < 0 ? "—" : g + "%");
+                Ui.Put(gpu, g < 0 ? "—" : Pct(g));
                 Heat(gpu, app.Temps.Gpu, "Gpu"); Tint(gpu, "Gpu", g);
                 Tip(gpu, Lang.T("Placa de vídeo", "Graphics card") + (g < 0 ? "" : ": " + g + Lang.T("% em uso", "% in use")) + "\n" + Lang.T("Temperatura: ", "Temperature: ") + (t < 0 ? Lang.T("sem leitura nesta placa", "no reading on this card") : t + " °C") + "\n" + Lang.T("Clique: Gerenciador de Tarefas", "Click: Task Manager"));
             }
@@ -501,7 +545,7 @@ namespace Deckline
                 else
                 {
                     int v = d.Volume; bool m = d.Muted;
-                    Ui.Put(volTxt, v + "%");
+                    PutLevel(volTxt, Pct(v));
                     // Em pe o numero ja mostra o nivel; o icone cheio ocupa a largura toda e fica no centro, alinhado com o numero
                     Ui.Put(volIcon, Ui.VolumeGlyph(vertical && v > 0 ? 100 : v, m));
                     Ui.Paint(volTxt, TextBlock.ForegroundProperty, m ? "Dim" : "Fg");
@@ -561,7 +605,7 @@ namespace Deckline
         public void UpdateDisplay()
         {
             MonitorInfo m = app.CurrentMonitor();
-            if (brightTxt != null) Ui.Put(brightTxt, m != null && m.HasBrightness ? m.Brightness + "%" : "—");
+            if (brightTxt != null) PutLevel(brightTxt, m != null && m.HasBrightness ? Pct(m.Brightness) : "—");
             if (inputTxt != null)
             {
                 int t = app.TargetInput(m);
@@ -587,22 +631,36 @@ namespace Deckline
             if (sig == batterySig) return;
             batterySig = sig;
             batteries.Children.Clear();
-            // Sem controle fica so o icone; os outros aparecem apenas enquanto estao conectados
-            if (showPads && !pads.Any(p => p.IsController)) { TextBlock pi = Ui.Icon("", 16, "Pad"); if (vertical) pi.HorizontalAlignment = HorizontalAlignment.Center; batteries.Children.Add(pi); }
+            // Cada um aparece so enquanto esta conectado. Organizando a barra, o icone do controle fica para dar para escolher o lugar
+            if (Arranging && showPads && !pads.Any(p => p.IsController)) { TextBlock pi = Ui.Icon("", 16, "Pad"); if (vertical) pi.HorizontalAlignment = HorizontalAlignment.Center; batteries.Children.Add(pi); }
             batterySeg.Visibility = batteries.Children.Count + pads.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             Lines();
             foreach (BatteryItem p in pads)
             {
                 TextBlock ic = !p.IsController ? Ui.Icon(Ui.BatteryGlyph(p), 16, p.IsHeadset ? "Snd" : "Pad") : Ui.Icon("", 16, "Pad");
                 if (batteries.Children.Count > 0) ic.Margin = vertical ? new Thickness(0, 8, 0, 0) : new Thickness(12, 0, 0, 0);
-                batteries.Children.Add(ic);
+                if (ultra)
+                {
+                    var mini = new StackPanel(); if (batteries.Children.Count > 0) mini.Margin = new Thickness(5, 0, 0, 0); ic.Margin = new Thickness(0);
+                    mini.Children.Add(ic); mini.Children.Add(Ui.Text(p.Text, 9.5, Ui.BatteryColor(p))); batteries.Children.Add(Mini(mini));
+                    if (p.Charging) { mini.Children.Remove(ic); mini.Children.Insert(0, WithBolt(ic, 9)); }
+                    continue;
+                }
+                batteries.Children.Add(p.Charging ? (UIElement)WithBolt(ic, 10) : ic);
                 TextBlock t = Ui.Text(p.Text, vertical ? 11.5 : 12.5, Ui.BatteryColor(p)); t.Margin = vertical ? new Thickness(0, 1, 0, 0) : new Thickness(6, 0, 0, 0);
                 if (vertical) { ic.HorizontalAlignment = HorizontalAlignment.Center; t.HorizontalAlignment = HorizontalAlignment.Center; }
                 batteries.Children.Add(t);
-                if (p.Charging) { TextBlock c = Ui.Icon("", 10, "Good"); c.Margin = new Thickness(3, 0, 0, 0); if (vertical) c.HorizontalAlignment = HorizontalAlignment.Center; batteries.Children.Add(c); }
             }
             batterySeg.ToolTip = pads.Count == 0 ? Lang.T("Nenhum controle conectado", "No controller connected")
                 : string.Join("\n", pads.Select(p => p.Name + ": " + (p.Percent < 0 ? Lang.T("conectado, sem leitura de bateria", "connected, no battery reading") : p.Text) + (p.Charging ? Lang.T(", carregando", ", charging") : "")).ToArray());
+        }
+
+        // Carregando: o raio fica colado no icone do aparelho, e nao depois do numero
+        static StackPanel WithBolt(TextBlock icon, double size)
+        {
+            var p = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = icon.Margin }; icon.Margin = new Thickness(0);
+            TextBlock bolt = Ui.Icon("\uE945", size, "Good"); bolt.Margin = new Thickness(2, 0, 0, 0);
+            p.Children.Add(icon); p.Children.Add(bolt); return p;
         }
 
         // ---------- Posicao ----------

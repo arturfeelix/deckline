@@ -35,6 +35,7 @@ Deckline was made to give **faster, more accessible control** over things Window
 - **Themes** Standard, Colorful and Dracula, in light and dark modes, in Portuguese or English.
 - **Updates in one click:** Deckline lets you know when a new version is out, and the **Update** button does the rest.
 - Works with the taskbar at the bottom, the top or the sides. Items can be rearranged by dragging.
+- **Three bar sizes:** normal, compact and ultra-compact.
 
 ### How to install
 
@@ -95,6 +96,7 @@ O Deckline foi feito para dar **acesso mais rápido e acessível** a coisas que 
 - **Temas** Padrão, Colorido e Drácula, nos modos claro e escuro, com idioma português ou inglês.
 - **Atualização com um clique:** o Deckline avisa quando sai uma versão nova, e o botão **Atualizar** faz o resto.
 - Funciona com a barra de tarefas embaixo, no topo ou nas laterais. Os itens podem ser reorganizados arrastando.
+- **Três tamanhos de barra:** normal, compacto e ultracompacto.
 
 ### Como instalar
 

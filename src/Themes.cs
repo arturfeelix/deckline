@@ -35,7 +35,7 @@ namespace Deckline
         }
 
         static readonly string[] Names = { "Bg", "Card", "Fg", "Dim", "Line", "Hover", "Track", "Accent", "OnAccent", "Good", "Warn", "Bad" };
-        static readonly string[] Items = { "Cpu", "Gpu", "Ram", "Down", "Up", "Pad", "Sun", "Snd", "Scr" };
+        static readonly string[] Items = { "Cpu", "Gpu", "Ram", "Down", "Up", "Pad", "Sun", "Snd", "Scr", "Dev" };
 
         const string Dark = "#1E2126 #2A2E35 #F1F3F5 #A3ABB8 #26FFFFFF #16FFFFFF #434954 #4CC2FF #0B1A24 #6CCB7F #FFB84D #FF7B72";
         const string Clear = "#F7F8FA #FFFFFF #1B1D21 #5C636E #22000000 #12000000 #D5D9DF #0067C0 #FFFFFF #0F7536 #A65B00 #C42B1C";
@@ -46,11 +46,12 @@ namespace Deckline
         const string DracDark = "#282A36 #343746 #F8F8F2 #B4AFD6 #33BD93F9 #22BD93F9 #4D5066 #BD93F9 #282A36 #50FA7B #FFB86C #FF7D7D";
         const string DracClear = "#FFFBEB #FFFFFF #1F1F1F #5F5873 #33644AC9 #1A644AC9 #CFCFDE #644AC9 #FFFFFF #14710A #A34D14 #C03324";
 
-        // Azul, verde e roxo para desempenho, amarelo e rosa para download e upload; o resto repete tons proximos, para nao virar arco-iris
-        const string ColorDark = "#79B8FF #85D99A #C3A6F5 #F2D06B #F598B4 #85D99A #EBCB74 #79B8FF #C3A6F5";
-        const string ColorClear = "#0A5FB4 #1B7639 #7440B8 #8A5C00 #B0286A #1B7639 #8A5C00 #0A5FB4 #7440B8";
-        const string DracItemsDark = "#BD93F9 #FF79C6 #8BE9FD #50FA7B #F1FA8C #BD93F9 #BD93F9 #BD93F9 #BD93F9";
-        const string DracItemsClear = "#644AC9 #A3144D #036A96 #14710A #7A6410 #644AC9 #644AC9 #644AC9 #644AC9";
+        // Uma cor para cada item, longe das vizinhas (medido em OKLab), para reconhecer cada icone so pela cor
+        const string ColorDark = "#64A8FF #4FCF8B #B394FF #B9E356 #FF8FB8 #FF9A52 #FFDB57 #4DD9EE #DCE3EC #EE8BF0";
+        const string ColorClear = "#0A5FB4 #0F7048 #6D3BC0 #567300 #C2246B #B04408 #7F5D00 #006F80 #48525F #A0229A";
+        // Cores oficiais; so o azul do volume e criado. As setas da internet repetem a do controle e a da saida de som
+        const string DracItemsDark = "#BD93F9 #FF79C6 #8BE9FD #50FA7B #FFB86C #50FA7B #F1FA8C #8BA4F5 #F8F8F2 #FFB86C";
+        const string DracItemsClear = "#644AC9 #A3144D #036A96 #14710A #A34D14 #14710A #7A6410 #3557B7 #1F1F1F #A34D14";
 
         public static ResourceDictionary Colors(string theme, bool light)
         {

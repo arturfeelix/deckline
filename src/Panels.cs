@@ -261,8 +261,8 @@ namespace Deckline
             Item("", Lang.T("Configurações", "Settings"), app.OpenSettings);
             bool d = Config.Bool("anexada", false);
             Item(d ? "" : "", d ? Lang.T("Soltar da barra de tarefas", "Detach from the taskbar") : Lang.T("Anexar à barra de tarefas", "Attach to the taskbar"), app.ToggleDock);
-            bool k = Config.Bool("compacta", false);
-            Item(k ? "\uE740" : "\uE73F", k ? Lang.T("Modo normal", "Normal mode") : Lang.T("Modo compacto", "Compact mode"), app.ToggleCompact);
+            bool k = Bar.Mode != "normal";
+            Item(k ? "\uE740" : "\uE73F", k ? Lang.T("Modo normal", "Normal mode") : Config.Get("modo.volta", "") == "ultra" ? Lang.T("Modo ultracompacto", "Ultra-compact mode") : Lang.T("Modo compacto", "Compact mode"), app.ToggleCompact);
             if (app.BarArranging)
             {
                 Item("\uE72E", Lang.T("Travar os itens da barra", "Lock the bar items"), app.ToggleArranging);

@@ -26,7 +26,7 @@ namespace Deckline
             // O programa se chamava WidgetBar: leva as configuracoes de quem ja usava
             string old = Path.Combine(dir, "WidgetBar.ini");
             if (!File.Exists(file) && File.Exists(old)) try { File.Move(old, file); } catch { }
-            if (!File.Exists(file)) return;
+            if (!File.Exists(file)) { FirstLayout(); return; }
             foreach (string line in File.ReadAllLines(file, Encoding.UTF8))
             {
                 int i = line.IndexOf('=');
@@ -34,6 +34,21 @@ namespace Deckline
             }
             // Antes a opcao do processador valia tambem para a memoria
             if (map.ContainsKey("ver.cpu") && !map.ContainsKey("ver.ram")) map["ver.ram"] = map["ver.cpu"];
+            // Quem ja usava e nunca mexeu na ordem fica com a de antes; "Voltar a ordem padrao" passa a usar a nova
+            if (!map.ContainsKey("disposicao"))
+            {
+                string o; if (!map.TryGetValue("ordem", out o) || o.Length == 0) map["ordem"] = "cpu,gpu,ram,rede,bateria,brilho,vol,som,mic,entrada,relogio";
+                map["disposicao"] = "1";
+            }
+        }
+
+        // Instalacao nova (nenhuma configuracao ainda): a disposicao escolhida pelo autor. A ordem vem de Bar.DefaultOrder
+        static void FirstLayout()
+        {
+            foreach (string kv in "disposicao=1 modo=ultra modo.volta=ultra anexada=1 anexada.esq=-1 anexada.dist=6 ver.mic=0 ver.mouse=0".Split(' '))
+            {
+                int i = kv.IndexOf('='); map[kv.Substring(0, i)] = kv.Substring(i + 1);
+            }
         }
 
         static bool CanWrite(string dir)
