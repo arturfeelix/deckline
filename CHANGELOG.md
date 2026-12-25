@@ -6,6 +6,17 @@
 
 ## English
 
+### 1.5.0
+
+**New**
+
+- **Volume of each app in the sound panel.** Next to the sound output in use there is now a small arrow. Click it to list the apps, each with its own volume, percentage and mute button, without opening the Windows settings.
+  - It is the same volume Windows uses, so a change made in one place shows in the other.
+  - An app shows up once it has opened some sound. If it plays on more than one output, the control changes all of them together.
+  - The list starts closed, and Deckline remembers whether you left it open.
+
+**Updating:** if you have 1.1.0 or later, open **Settings → General → Updates** and click **Update**.
+
 ### 1.4.0
 
 **New**
@@ -84,6 +95,17 @@
 ---
 
 ## Português
+
+### 1.5.0
+
+**Novidades**
+
+- **Volume de cada programa no painel de som.** Ao lado da saída de som em uso agora há uma setinha. Clique nela para ver a lista de programas, cada um com volume, porcentagem e botão de mudo, sem abrir as configurações do Windows.
+  - É o mesmo volume que o Windows usa: o que você muda em um lugar aparece no outro.
+  - O programa aparece na lista depois que abre algum som. Se ele toca em mais de uma saída, o controle muda todas juntas.
+  - A lista começa fechada, e o Deckline lembra se você a deixou aberta.
+
+**Para atualizar:** quem tem a 1.1.0 ou mais nova abre **Configurações → Geral → Atualizações** e clica em **Atualizar**.
 
 ### 1.4.0
 

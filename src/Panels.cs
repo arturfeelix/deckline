@@ -18,6 +18,9 @@ namespace Deckline
         readonly Dictionary<string, Button> mutes = new Dictionary<string, Button>();
         readonly RECT anchor; System.Windows.Threading.DispatcherTimer outside;
         bool syncing, closing; string sig;
+        // Volume de cada programa, aberto pela setinha ao lado da saida em uso
+        List<AppSound> apps = new List<AppSound>(); System.Windows.Threading.DispatcherTimer appsTimer;
+        static bool AppsOpen { get { return Config.Bool("som.programas", false); } }
 
         public Flyout(App a, string kind, RECT anchorPx)
         {
@@ -33,6 +36,7 @@ namespace Deckline
             frame.Child = view;
             Ui.Paint(frame, Border.BackgroundProperty, "Bg"); Ui.Paint(frame, Border.BorderBrushProperty, "Line");
             Content = frame;
+            if (kind == "audio" && AppsOpen) WatchApps();
             Build();
             Deactivated += delegate { Dismiss(); };
             PreviewKeyDown += delegate(object s, KeyEventArgs e) { if (e.Key == Key.Escape) Dismiss(); };
@@ -59,7 +63,7 @@ namespace Deckline
             Native.GetAsyncKeyState(1); Native.GetAsyncKeyState(2);   // descarta o clique que abriu o painel
             outside.Start();
         }
-        public void Dismiss() { if (closing) return; closing = true; if (outside != null) outside.Stop(); app.PanelClosed(this); Close(); }
+        public void Dismiss() { if (closing) return; closing = true; if (outside != null) outside.Stop(); ForgetApps(); app.PanelClosed(this); Close(); }
 
         // Barra em pe: o painel abre do lado (1 a direita, -1 a esquerda), na altura do item
         public int Beside;
@@ -98,6 +102,11 @@ namespace Deckline
             {
                 Button b; if (mutes.TryGetValue(d.Id, out b)) Ui.Put((TextBlock)b.Content, MuteGlyph(d));
             }
+            foreach (AppSound a in apps)
+            {
+                SetSlider("a:" + a.Key, a.Volume);
+                Button b; if (mutes.TryGetValue("a:" + a.Key, out b)) Ui.Put((TextBlock)b.Content, Ui.VolumeGlyph(a.Volume, a.Muted));
+            }
             foreach (MonitorInfo m in app.Displays.Monitors) SetSlider("m" + m.Id, m.Brightness);
             syncing = false;
         }
@@ -111,7 +120,7 @@ namespace Deckline
 
         string Signature()
         {
-            if (Kind == "audio") return string.Join("|", app.Audio.Devices.Select(d => d.Id + d.IsDefault + Config.DeviceHidden(d.Id)).ToArray());
+            if (Kind == "audio") return string.Join("|", app.Audio.Devices.Select(d => d.Id + d.IsDefault + Config.DeviceHidden(d.Id)).ToArray()) + (AppsOpen ? "|>" + string.Join("|", apps.Select(a => a.Key).ToArray()) : "");
             if (Kind == "tela") return string.Join("|", app.Displays.Monitors.Select(m => m.Id + m.HasBrightness + m.Input + m.Inputs.Count).ToArray());
             if (Kind == "bateria") return string.Join("|", app.Battery.Items.Select(b => b.Name + b.Text + b.Charging).ToArray());
             return "";
@@ -174,16 +183,105 @@ namespace Deckline
             if (d.IsDefault) { t.FontWeight = FontWeights.SemiBold; At(name, 2, Ui.Icon("", 13, "Accent")); }
             Button b = Ui.Btn(name, delegate { if (!d.IsDefault) app.SetOutput(d); });
             b.HorizontalContentAlignment = HorizontalAlignment.Stretch; b.Background = Brushes.Transparent; b.Padding = new Thickness(8, 7, 8, 7);
-            b.ToolTip = d.FullName; card.Children.Add(b);
+            b.ToolTip = d.FullName;
+            bool lists = d.IsDefault && !d.IsInput;
+            if (lists)
+            {
+                Grid top = Row(Star, Auto); At(top, 0, b);
+                At(top, 1, Ui.IconBtn(AppsOpen ? "\uE70E" : "\uE70D", AppsOpen ? Lang.T("Esconder o volume dos programas", "Hide app volumes") : Lang.T("Volume de cada programa", "Volume of each app"), ToggleApps));
+                card.Children.Add(top);
+            }
+            else card.Children.Add(b);
             Grid vol = Row(Auto, Star, new GridLength(38));
             mutes[d.Id] = At(vol, 0, Ui.IconBtn(MuteGlyph(d), Lang.T("Ligar/desligar o som", "Mute/unmute"), delegate { d.Muted = !d.Muted; }));
             Slider s = At(vol, 1, Sld("a" + d.Id, d.Volume, delegate(int v) { d.Volume = v; }));
             TextBlock pct = At(vol, 2, Ui.Text(d.Volume + "%", 12, "Dim")); pct.TextAlignment = TextAlignment.Right; pct.Margin = new Thickness(0, 0, 4, 0);
             s.ValueChanged += delegate { Ui.Put(pct, (int)Math.Round(s.Value) + "%"); };
             card.Children.Add(vol);
+            if (lists && AppsOpen) Apps(card);
             var box = new Border { Child = card, CornerRadius = new CornerRadius(8), Margin = new Thickness(0, 0, 0, 2), Padding = new Thickness(2) };
             if (d.IsDefault) Ui.Paint(box, Border.BackgroundProperty, "Card");
             body.Children.Add(box);
+        }
+
+        // ---------- Volume de cada programa ----------
+        void ToggleApps()
+        {
+            Config.Set("som.programas", !AppsOpen);
+            if (AppsOpen) WatchApps(); else ForgetApps();
+            Build();
+        }
+
+        void ReadApps()
+        {
+            AudioDevice main = app.Audio.Output;
+            try { List<AppSound> old = apps; apps = AppVolume.All(old, main == null ? "" : main.Id); foreach (AppSound a in old) a.Release(); }
+            catch (Exception ex) { App.Log(ex); }
+        }
+
+        void ForgetApps()
+        {
+            if (appsTimer != null) appsTimer.Stop();
+            foreach (AppSound a in apps) a.Release();
+            apps = new List<AppSound>();
+        }
+
+        // O Windows nao avisa daqui quando um programa abre ou muda o volume: confere de tempo em tempo, so com a lista na tela
+        void WatchApps()
+        {
+            ReadApps();
+            if (appsTimer == null)
+            {
+                appsTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1000) };
+                appsTimer.Tick += delegate
+                {
+                    if (sliders.Values.Any(s => s.IsMouseCaptureWithin)) return;     // arrastando: nao mexer na lista
+                    ReadApps(); Sync();
+                };
+            }
+            appsTimer.Start();
+        }
+
+        void Apps(StackPanel card)
+        {
+            var line = new Border { Height = 1, Margin = new Thickness(8, 6, 8, 4) }; card.Children.Add(Ui.Paint(line, Border.BackgroundProperty, "Line"));
+            if (apps.Count == 0)
+            {
+                TextBlock none = Ui.Text(Lang.T("Nenhum programa com som aberto agora.", "No app is using sound right now."), 12, "Dim");
+                none.Margin = new Thickness(8, 4, 8, 8); card.Children.Add(none);
+            }
+            foreach (AppSound a in apps) AppRow(card, a.Key);
+        }
+
+        void AppRow(StackPanel card, string key)
+        {
+            // A lista e lida de novo a cada segundo: os botoes procuram sempre o programa atual, nao o de quando foram criados
+            Func<AppSound> now = delegate { return apps.FirstOrDefault(x => x.Key == key); };
+            AppSound a = now(); string k = "a:" + key;
+            Grid g = Row(new GridLength(34), new GridLength(96), Auto, Star, new GridLength(38));
+            if (a.Icon != null)
+            {
+                var img = new Image { Source = a.Icon, Width = 18, Height = 18, HorizontalAlignment = HorizontalAlignment.Center };
+                RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality); At(g, 0, img);
+            }
+            else { TextBlock ic = At(g, 0, Ui.Icon(key == "*" ? "\uE770" : "\uECAA", 15, "Dim")); ic.HorizontalAlignment = HorizontalAlignment.Center; }
+            TextBlock name = At(g, 1, Ui.Text(a.Name, 12, "Fg")); name.ToolTip = a.Name;
+            Button mute = null;
+            mute = Ui.IconBtn(Ui.VolumeGlyph(a.Volume, a.Muted), Lang.T("Ligar/desligar o som", "Mute/unmute") + ": " + a.Name, delegate
+            {
+                AppSound x = now(); if (x == null) return;
+                x.Muted = !x.Muted; Ui.Put((TextBlock)mute.Content, Ui.VolumeGlyph(x.Volume, x.Muted));
+            });
+            mutes[k] = At(g, 2, mute);
+            Slider s = At(g, 3, Sld(k, a.Volume, delegate(int v)
+            {
+                AppSound x = now(); if (x == null) return;
+                x.Volume = v; Ui.Put((TextBlock)mute.Content, Ui.VolumeGlyph(v, x.Muted));
+            }));
+            System.Windows.Automation.AutomationProperties.SetName(s, a.Name);
+            TextBlock pct = At(g, 4, Ui.Text(a.Volume + "%", 12, "Dim")); pct.TextAlignment = TextAlignment.Right; pct.Margin = new Thickness(0, 0, 4, 0);
+            s.ValueChanged += delegate { Ui.Put(pct, (int)Math.Round(s.Value) + "%"); };
+            card.Children.Add(g);
         }
 
         // ---------- Tela ----------

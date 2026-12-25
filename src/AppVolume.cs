@@ -32,6 +32,7 @@ namespace Deckline
         [PreserveSig] int GetGroupingParam(); [PreserveSig] int SetGroupingParam(); [PreserveSig] int Register(); [PreserveSig] int Unregister();
         [PreserveSig] int GetSessionIdentifier(); [PreserveSig] int GetSessionInstanceIdentifier();
         [PreserveSig] int GetProcessId(out uint pid);
+        [PreserveSig] int IsSystemSoundsSession();      // 0 = sao os sons do Windows
     }
 
     [ComImport, Guid("87CE5498-68D6-44E5-9215-6DA47EF883D8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
@@ -41,6 +42,32 @@ namespace Deckline
         [PreserveSig] int GetMasterVolume(out float v);
         [PreserveSig] int SetMute([MarshalAs(UnmanagedType.Bool)] bool m, ref Guid ctx);
         [PreserveSig] int GetMute([MarshalAs(UnmanagedType.Bool)] out bool m);
+    }
+
+    // Um programa na lista do painel de som, com todas as sessoes de audio dele
+    public class AppSound
+    {
+        public string Key, Name; public ImageSource Icon;
+        internal List<ISimpleAudioVolume> Sessions = new List<ISimpleAudioVolume>();
+        internal ISimpleAudioVolume Main; internal int Rank = -1;      // a sessao que esta tocando manda no numero mostrado
+        static Guid ctx = Guid.Empty;
+
+        public int Volume
+        {
+            get { float f = 0; if (Main != null) Main.GetMasterVolume(out f); return (int)Math.Round(f * 100); }
+            set
+            {
+                value = Math.Max(0, Math.Min(100, value));
+                foreach (ISimpleAudioVolume s in Sessions) { s.SetMasterVolume(value / 100f, ref ctx); if (value > 0) s.SetMute(false, ref ctx); }
+            }
+        }
+        public bool Muted
+        {
+            get { bool m = false; if (Main != null) Main.GetMute(out m); return m; }
+            set { foreach (ISimpleAudioVolume s in Sessions) s.SetMute(value, ref ctx); }
+        }
+        // A lista e relida a cada segundo: devolve ao Windows na hora, sem esperar a limpeza do .NET
+        internal void Release() { Main = null; foreach (ISimpleAudioVolume s in Sessions) Marshal.ReleaseComObject(s); Sessions.Clear(); }
     }
 
     // Volume de um programa so, o mesmo do Mixer de volume do Windows
@@ -126,6 +153,100 @@ namespace Deckline
                 }
             }
             return found;
+        }
+
+        [DllImport("kernel32", CharSet = CharSet.Unicode)] static extern bool QueryFullProcessImageNameW(IntPtr h, uint flags, System.Text.StringBuilder s, ref int n);
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        struct SHFILEINFO
+        {
+            public IntPtr icon; public int index; public uint attrs;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)] public string name;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 80)] public string type;
+        }
+        [DllImport("shell32", CharSet = CharSet.Unicode)] static extern IntPtr SHGetFileInfoW(string path, uint attrs, ref SHFILEINFO i, int size, uint flags);
+        [DllImport("user32")] static extern bool DestroyIcon(IntPtr h);
+
+        static string PathOf(uint pid)
+        {
+            IntPtr h = OpenProcess(0x1000, false, pid); if (h == IntPtr.Zero) return "";
+            var s = new System.Text.StringBuilder(1024); int n = s.Capacity;
+            bool ok = QueryFullProcessImageNameW(h, 0, s, ref n); CloseHandle(h); return ok ? s.ToString() : "";
+        }
+
+        static string NameOf(string path, string exe)
+        {
+            string s = "";
+            try { if (path.Length > 0) s = (System.Diagnostics.FileVersionInfo.GetVersionInfo(path).FileDescription ?? "").Trim(); } catch { }
+            if (s.Length > 0) return s;
+            s = System.IO.Path.GetFileNameWithoutExtension(exe);
+            return s.Length > 0 ? char.ToUpper(s[0]) + s.Substring(1) : Lang.T("Programa", "App");
+        }
+
+        static ImageSource IconOf(string path)
+        {
+            if (path.Length == 0) return null;
+            var i = new SHFILEINFO();
+            if (SHGetFileInfoW(path, 0, ref i, Marshal.SizeOf(i), 0x100) == IntPtr.Zero || i.icon == IntPtr.Zero) return null;
+            try { ImageSource s = Imaging.CreateBitmapSourceFromHIcon(i.icon, Int32Rect.Empty, System.Windows.Media.Imaging.BitmapSizeOptions.FromEmptyOptions()); s.Freeze(); return s; }
+            catch { return null; }
+            finally { DestroyIcon(i.icon); }
+        }
+
+        // Todos os programas com som aberto, em qualquer saida, um por linha. "old" evita buscar nome e icone de novo
+        static IMMDeviceEnumerator lister;
+        static void Free(object o) { if (o != null) Marshal.ReleaseComObject(o); }
+        public static List<AppSound> All(List<AppSound> old, string mainDevice)
+        {
+            var map = new Dictionary<string, AppSound>(); Dictionary<uint, Proc> procs = null; var keys = new Dictionary<uint, string>();
+            if (lister == null) lister = (IMMDeviceEnumerator)new MMDeviceEnumeratorCom();
+            IMMDeviceCollection devs; int nd; if (lister.EnumAudioEndpoints(0, 1, out devs) != 0 || devs.GetCount(out nd) != 0) return new List<AppSound>();
+            for (int i = 0; i < nd; i++)
+            {
+                IMMDevice dev; object o; string devId; Guid iid = typeof(IAudioSessionManager2).GUID;
+                if (devs.Item(i, out dev) != 0) continue;
+                dev.GetId(out devId); int hr = dev.Activate(ref iid, 23, IntPtr.Zero, out o); Free(dev);
+                if (hr != 0) continue;
+                IAudioSessionEnumerator se; int ns; hr = ((IAudioSessionManager2)o).GetSessionEnumerator(out se); Free(o);
+                if (hr != 0) continue;
+                if (se.GetCount(out ns) != 0) ns = 0;
+                for (int j = 0; j < ns; j++)
+                {
+                    object so; if (se.GetSession(j, out so) != 0) continue;
+                    var c = so as IAudioSessionControl2; int state; uint pid = 0; string key, path = "", exe = "";
+                    if (c == null || c.GetState(out state) != 0 || state == 2) { Free(so); continue; }
+                    if (c.IsSystemSoundsSession() == 0) key = "*";
+                    else
+                    {
+                        if (c.GetProcessId(out pid) < 0 || pid == 0) { Free(so); continue; }
+                        if (!keys.TryGetValue(pid, out key))
+                        {
+                            if (procs == null) procs = Processes();
+                            Proc p; uint cur = pid;
+                            // Pagina embutida num programa: quem aparece na lista e o programa
+                            for (int up = 0; up < 6 && procs.TryGetValue(cur, out p) && p.Exe == "msedgewebview2.exe" && procs.ContainsKey(p.Parent); up++) cur = p.Parent;
+                            if (procs.TryGetValue(cur, out p) && p.Exe != "svchost.exe") { exe = p.Exe; path = PathOf(cur); key = path.Length > 0 ? path.ToLowerInvariant() : exe; }
+                            else key = "";
+                            keys[pid] = key;
+                        }
+                        if (key.Length == 0) { Free(so); continue; }
+                    }
+                    AppSound a;
+                    if (!map.TryGetValue(key, out a))
+                    {
+                        AppSound was = old == null ? null : old.FirstOrDefault(x => x.Key == key);
+                        a = map[key] = new AppSound { Key = key };
+                        if (was != null) { a.Name = was.Name; a.Icon = was.Icon; }
+                        else if (key == "*") a.Name = Lang.T("Sons do Windows", "Windows sounds");
+                        else { a.Name = NameOf(path, exe); a.Icon = IconOf(path); }
+                    }
+                    var v = (ISimpleAudioVolume)so; a.Sessions.Add(v);
+                    int rank = (state == 1 ? 2 : 0) + (devId == mainDevice ? 1 : 0);
+                    if (rank > a.Rank) { a.Rank = rank; a.Main = v; }
+                }
+                Free(se);
+            }
+            Free(devs);
+            return map.Values.OrderBy(a => a.Key == "*").ThenBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(a => a.Key).ToList();
         }
 
         // Devolve o volume novo, ou -1 se nenhuma sessao respondeu

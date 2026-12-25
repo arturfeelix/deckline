@@ -24,7 +24,7 @@ Deckline was made to give **faster, more accessible control** over things Window
 
 - **Performance:** processor (CPU), graphics card (GPU) and memory (RAM) usage, plus internet speed. Changes color when the CPU or GPU get hot.
 - **Battery:** controllers (Xbox, PlayStation, Switch Pro and 8BitDo), Bluetooth headphones, Logitech headsets and mice, and devices that report their battery through the Windows standard.
-- **Sound:** volume, and switching the sound output (speakers, headphones) and microphone with the mouse wheel or from a list.
+- **Sound:** volume, and switching the sound output (speakers, headphones) and microphone with the mouse wheel or from a list. The list also shows the volume of each app.
 - **Monitor:** brightness and input switching (for example, from the PC to a game console) through the monitor itself, without pressing its buttons. The monitor needs DDC/CI turned on.
 - **Taskbar:** scrolling over an app's icon changes only that app's volume; middle-click closes the app. Scrolling on the left, center or right of the taskbar (empty spots and the clock included) changes the main volume or the brightness: you choose for each part.
 - **Clock:** an optional clock like the Windows one; clicking it opens the Windows calendar. You choose time, date and seconds.
@@ -85,7 +85,7 @@ O Deckline foi feito para dar **acesso mais rápido e acessível** a coisas que 
 
 - **Desempenho:** uso do processador (CPU), da placa de vídeo (GPU) e da memória (RAM), e velocidade da internet. Muda de cor quando a CPU ou a GPU esquentam.
 - **Bateria:** controles (Xbox, PlayStation, Switch Pro e 8BitDo), fones Bluetooth, fones e mouses Logitech, e aparelhos que informam a bateria pelo padrão do Windows.
-- **Som:** volume, troca da saída de som (caixa, fone) e do microfone com o scroll do mouse ou pela lista.
+- **Som:** volume, troca da saída de som (caixa, fone) e do microfone com o scroll do mouse ou pela lista. A lista também mostra o volume de cada programa.
 - **Monitor:** brilho e troca da entrada (por exemplo, do PC para o videogame) pelo próprio monitor, sem apertar os botões dele. O monitor precisa ter a opção DDC/CI ligada.
 - **Barra de tarefas:** scroll em cima do ícone de um programa muda só o volume dele; clique do scroll fecha o programa. Scroll na esquerda, no centro ou na direita da barra de tarefas (inclusive nos espaços vazios e no relógio) muda o volume geral ou o brilho: você escolhe para cada parte.
 - **Relógio:** um relógio opcional igual ao do Windows; clicar nele abre o calendário do Windows. Você escolhe hora, data e segundos.
