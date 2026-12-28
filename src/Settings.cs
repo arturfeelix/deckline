@@ -85,12 +85,12 @@ namespace Deckline
         {
             Head(Lang.T("Comportamento", "Behavior"));
             Choice(Lang.T("Tamanho da barra", "Bar size"), "modo", Bar.Mode, new[] { "normal", Lang.T("Normal", "Normal"), "compacto", Lang.T("Compacto", "Compact"), "ultra", Lang.T("Ultracompacto", "Ultra-compact") }, app.RebuildBar);
-            Note(Lang.T("O ultracompacto põe os números pequenos embaixo dos ícones, e o brilho e o volume só mostram o número enquanto mudam. Vale para a barra deitada.", "Ultra-compact puts small numbers under the icons, and brightness and volume only show their number while changing. It applies to the horizontal bar."));
+            Note(Lang.T("O ultracompacto exibe os números abaixo dos ícones. O brilho e o volume mostram o número apenas durante o ajuste. Disponível na barra horizontal.", "Ultra-compact shows the numbers below the icons. Brightness and volume show their number only during adjustment. Available on the horizontal bar."));
             Toggle(Lang.T("Anexar à barra de tarefas", "Attach to the taskbar"), "anexada", false, app.RebuildBar);
-            Choice(Lang.T("Formato da barra solta", "Floating bar shape"), "formato", Config.Get("formato", "horizontal"), new[] { "horizontal", Lang.T("Deitada", "Horizontal"), "vertical", Lang.T("Em pé", "Vertical") }, app.RebuildBar);
-            Note(Lang.T("Anexada a uma barra de tarefas na esquerda ou na direita, ela fica em pé sozinha. No topo ou embaixo, fica deitada.", "When attached to a taskbar on the left or right, it stands upright on its own. On the top or bottom, it lies flat."));
+            Choice(Lang.T("Orientação da barra solta", "Floating bar orientation"), "formato", Config.Get("formato", "horizontal"), new[] { "horizontal", Lang.T("Horizontal", "Horizontal"), "vertical", Lang.T("Vertical", "Vertical") }, app.RebuildBar);
+            Note(Lang.T("Anexada a uma barra de tarefas à esquerda ou à direita, ela fica vertical automaticamente. Na parte superior ou inferior, fica horizontal.", "When attached to a taskbar on the left or right, the bar becomes vertical automatically. At the top or bottom, it becomes horizontal."));
             Toggle(Lang.T("Ocultar quando houver jogo ou vídeo em tela cheia", "Hide during full-screen games or videos"), "ocultar.telacheia", true, null);
-            Toggle(Lang.T("Avisar com cor quando CPU ou GPU esquentar", "Change color when the CPU or GPU gets hot"), "temp.aviso", true, app.RebuildBar);
+            Toggle(Lang.T("Indicar com cor quando a CPU ou a GPU aquecer", "Change color when the CPU or GPU gets hot"), "temp.aviso", true, app.RebuildBar);
             if (autostart == null) autostart = Autostart.Enabled;
             CheckBox st = Check(Lang.T("Abrir junto com o Windows", "Start with Windows"), autostart.Value);
             st.Click += delegate { Autostart.Enabled = st.IsChecked == true; autostart = Autostart.Enabled; st.IsChecked = autostart; };
@@ -114,9 +114,9 @@ namespace Deckline
             p.Children.Add(act);
             Put(g, 1, p);
             if (Updater.Status.Length > 0) Note(Updater.Status);
-            if (fresh) Note(Lang.T("Um clique em Atualizar e o Deckline baixa a versão nova, fecha, troca e abre de novo sozinho. As suas configurações continuam.", "One click on Update and Deckline downloads the new version, closes, replaces itself and opens again on its own. Your settings stay."));
-            Toggle(Lang.T("Procurar versões novas sozinho (uma vez por dia)", "Check for new versions on its own (once a day)"), "atualizar.verificar", true, null);
-            Note(Lang.T("O Deckline só pergunta ao GitHub qual é a versão mais nova. Nenhuma informação sua é enviada.", "Deckline only asks GitHub which version is the newest. None of your information is sent."));
+            if (fresh) Note(Lang.T("Ao clicar em Atualizar, o Deckline baixa a nova versão, faz a instalação e abre novamente. As suas configurações são mantidas.", "When you click Update, Deckline downloads the new version, installs it and reopens. Your settings are kept."));
+            Toggle(Lang.T("Procurar atualizações automaticamente (uma vez por dia)", "Check for updates automatically (once a day)"), "atualizar.verificar", true, null);
+            Note(Lang.T("O Deckline apenas consulta no GitHub qual é a versão mais recente. Nenhum dado pessoal é enviado.", "Deckline only checks GitHub for the latest version. No personal data is sent."));
         }
 
         void Shows()
@@ -141,8 +141,8 @@ namespace Deckline
 
         void Moves()
         {
-            Head(Lang.T("Como mexer na barra", "How to control the bar"));
-            Choice(Lang.T("Jeito de usar", "Control style"), "controles", Controls.Mode, new[] { Controls.Scroll, "Scroll", Controls.Click, Lang.T("Clique", "Click"), Controls.Custom, Lang.T("Personalizado", "Custom") }, app.RebuildBar);
+            Head(Lang.T("Controle da barra", "Bar control"));
+            Choice(Lang.T("Modo de controle", "Control style"), "controles", Controls.Mode, new[] { Controls.Scroll, "Scroll", Controls.Click, Lang.T("Clique", "Click"), Controls.Custom, Lang.T("Personalizado", "Custom") }, app.RebuildBar);
             if (Controls.Mode == Controls.Scroll) Note(Lang.T("O scroll do mouse em cima de cada item ajusta ou troca na hora. O clique liga ou desliga o som, abre os painéis e muda a tela.", "The mouse wheel over each item adjusts or switches it right away. A click mutes the sound, opens the panels and switches the screen."));
             else if (Controls.Mode == Controls.Click) Note(Lang.T("O clique abre um painel para arrastar o volume e o brilho ou escolher o dispositivo e a entrada. O scroll do mouse não muda nada na barra.", "A click opens a panel where you drag the volume and brightness or pick the device and input. The mouse wheel changes nothing on the bar."));
             else
@@ -163,7 +163,7 @@ namespace Deckline
         void Steps()
         {
             Head(Lang.T("Volume e brilho", "Volume and brightness"));
-            Number(Lang.T("Mudar de quanto em quanto (%)", "Change per step (%)"), "passo", Config.Step, 1, Config.StepMax);
+            Number(Lang.T("Ajuste a cada passo (%)", "Change per step (%)"), "passo", Config.Step, 1, Config.StepMax);
             Note(Lang.T("Vale para o volume geral, o volume de cada programa e o brilho, no scroll do mouse e nos atalhos de teclado.", "Applies to the main volume, each app's volume and the brightness, with the mouse wheel and keyboard shortcuts."));
         }
 
@@ -172,26 +172,39 @@ namespace Deckline
             Head(Lang.T("Área de trabalho", "Desktop"));
             Toggle(Lang.T("Clique duplo oculta ou mostra os ícones", "Double-click hides or shows the icons"), "area.cliqueduplo", false, DesktopIcons.Apply);
             Note(Lang.T("Clique duas vezes em um lugar vazio da área de trabalho. O Windows lembra a escolha ao desligar o PC.", "Double-click an empty spot on the desktop. Windows remembers the choice after you shut down."));
+            CheckBox c = Check(Lang.T("Remover a seta dos atalhos", "Remove the arrow from shortcuts"), ShortcutArrows.Hidden);
+            c.IsEnabled = !ShortcutArrows.Busy;
+            RoutedEventHandler changed = delegate
+            {
+                c.IsEnabled = false;
+                ShortcutArrows.Set(c.IsChecked == true, delegate { Dispatcher.BeginInvoke(new Action(delegate { if (IsLoaded) Build(); })); });
+            };
+            c.Checked += changed; c.Unchecked += changed;
+            if (ShortcutArrows.Pending) RestartPart();
+            else Note(Lang.T("Remove a seta exibida no canto dos ícones de atalho, na área de trabalho e nas pastas. O funcionamento dos atalhos não muda. O Windows pede permissão de administrador, porque vale para todos os usuários deste PC. Continua valendo com o Deckline fechado.", "Removes the arrow shown in the corner of shortcut icons, on the desktop and in folders. Shortcuts work as before. Windows asks for administrator permission, because it applies to every user of this PC. It stays on while Deckline is closed."));
+        }
+
+        // Ajuste do Windows que o Explorador so le ao abrir
+        void RestartPart()
+        {
+            Grid g = Line(Lang.T("Reinicie o Explorador para aplicar", "Restart File Explorer to apply"));
+            Button b = Ui.Btn(Lang.T("Reiniciar agora", "Restart now"), delegate { ContextMenus.RestartExplorer(); Build(); });
+            Ui.Paint(b, Button.BackgroundProperty, "Accent"); Ui.Paint(b, Button.ForegroundProperty, "OnAccent");
+            Put(g, 1, b);
+            Note(Lang.T("A barra de tarefas desaparece por alguns segundos e volta. As janelas de pastas abertas fecham, e uma cópia de arquivos em andamento é interrompida. Os outros programas continuam abertos. Se preferir, a mudança também é aplicada ao reiniciar o PC.", "The taskbar disappears for a few seconds and comes back. Open folder windows close, and any file copy in progress is interrupted. Your other apps stay open. If you prefer, it also applies after you restart the PC."));
         }
 
         void MenuPart()
         {
             Head(Lang.T("Menu do botão direito", "Right-click menu"));
-            CheckBox c = Check(Lang.T("Mostrar o menu completo direto", "Show the full menu right away"), ContextMenus.Full);
+            CheckBox c = Check(Lang.T("Mostrar sempre o menu completo", "Always show the full menu"), ContextMenus.Full);
             RoutedEventHandler changed = delegate
             {
                 try { ContextMenus.Full = c.IsChecked == true; } catch (Exception ex) { App.Log(ex); }
                 Build();
             };
             c.Checked += changed; c.Unchecked += changed;
-            if (ContextMenus.Pending)
-            {
-                Grid g = Line(Lang.T("Falta reiniciar o Explorador para valer", "Restart File Explorer to apply"));
-                Button b = Ui.Btn(Lang.T("Reiniciar agora", "Restart now"), delegate { ContextMenus.RestartExplorer(); Build(); });
-                Ui.Paint(b, Button.BackgroundProperty, "Accent"); Ui.Paint(b, Button.ForegroundProperty, "OnAccent");
-                Put(g, 1, b);
-                Note(Lang.T("A barra de tarefas some por alguns segundos e volta. As janelas de pastas abertas fecham, e uma cópia de arquivos em andamento é interrompida. Os outros programas continuam abertos. Se preferir, vale também depois de reiniciar o PC.", "The taskbar disappears for a few seconds and comes back. Open folder windows close, and any file copy in progress is interrupted. Your other apps stay open. If you prefer, it also applies after you restart the PC."));
-            }
+            if (ContextMenus.Pending) RestartPart();
             else Note(Lang.T("Abre a lista completa na área de trabalho e nas pastas, sem passar por \"Mostrar mais opções\". É um ajuste do próprio Windows, só para o seu usuário, e continua valendo com o Deckline fechado. Desligue aqui para voltar ao menu do Windows 11.", "Opens the full list on the desktop and in folders, without going through \"Show more options\". It is a setting of Windows itself, only for your user, and it stays on while Deckline is closed. Turn it off here to go back to the Windows 11 menu."));
         }
 
@@ -219,13 +232,13 @@ namespace Deckline
             Head(Lang.T("Ícones do Windows na bandeja", "Windows icons in the tray"));
             Toggle(Lang.T("Abrir espaço na bandeja quando o Deckline estiver encostado à direita", "Make room in the tray when Deckline sits at the right end"), "bandeja.espaco", true, app.RebuildBar);
             foreach (string[] it in TrayHider.Items) Toggle(Lang.T("Esconder: ", "Hide: ") + Lang.T(it[1], it[2]), "bandeja." + it[0], false, TrayHider.Apply);
-            Note(Lang.T("Arraste o Deckline para cima da bandeja e solte: ele gruda na ponta direita e os ícones do Windows passam para o lado esquerdo dele. O Deckline entra na barra de tarefas para isso; ao fechar o Deckline tudo volta.", "Drag Deckline over the tray and drop it: it sticks to the right end and the Windows icons move to its left. Deckline goes into the taskbar for this; everything comes back when Deckline closes."));
+            Note(Lang.T("Arraste o Deckline para cima da bandeja e solte: ele se encaixa na extremidade direita e os ícones do Windows passam para o lado esquerdo. Para isso, o Deckline é anexado à barra de tarefas. Ao fechar o Deckline, tudo volta ao normal.", "Drag Deckline over the tray and drop it: it docks at the right end and the Windows icons move to its left. For this, Deckline is attached to the taskbar. Everything returns to normal when Deckline closes."));
         }
 
         void Monitor()
         {
             MonitorInfo m = app.CurrentMonitor();
-            if (m == null || m.Inputs.Count < 2) { Note(Lang.T("Este monitor não deixa trocar a entrada pelo PC, ou ainda está sendo procurado.", "This monitor does not allow switching inputs from the PC, or it is still being detected.")); return; }
+            if (m == null || m.Inputs.Count < 2) { Note(Lang.T("Este monitor não permite trocar a entrada pelo PC ou ainda está sendo detectado.", "This monitor does not allow switching inputs from the PC, or it is still being detected.")); return; }
             if (m != null && m.Inputs.Count > 1)
             {
                 Head(Lang.T("Entradas do monitor ", "Monitor inputs: ") + m.Name);
@@ -236,13 +249,13 @@ namespace Deckline
                     if (!Config.Bool("protecao", true) && Config.Get("atalho.entrada.voltar", null) == null) Config.Set("atalho.entrada.voltar", "Ctrl+Alt+0");
                     app.RegisterHotkeys(); app.RefreshDisplayUi(); Build();
                 });
-                if (Config.Bool("protecao", true)) Note(Lang.T("Enquanto a tela mostra o outro aparelho, o mouse e o teclado do PC ficam bloqueados. O primeiro clique ou tecla só traz a tela de volta.", "While the screen shows the other device, the PC mouse and keyboard are blocked. The first click or key only brings the screen back."));
+                if (Config.Bool("protecao", true)) Note(Lang.T("Enquanto a tela mostra o outro aparelho, o mouse e o teclado do PC ficam bloqueados. O primeiro clique ou tecla apenas traz a tela de volta.", "While the screen shows the other device, the PC mouse and keyboard are blocked. The first click or key only brings the screen back."));
                 else
                 {
                     Note(Lang.T("O mouse e o teclado continuam funcionando no PC enquanto a tela mostra o outro aparelho. Para voltar, use este atalho:", "The mouse and keyboard keep working on the PC while the screen shows the other device. To return, use this shortcut:"));
                     Hotkey("entrada.voltar", Lang.T("Trazer a tela de volta ao PC", "Bring the screen back to the PC"));
                     if (Config.Get("atalho.entrada.voltar", "").Length == 0 || app.FailedHotkeys.Contains("entrada.voltar"))
-                        Note(Lang.T("Atenção: sem um atalho funcionando, só dá para voltar pelos botões do monitor.", "Warning: without a working shortcut, you can only return using the monitor buttons."));
+                        Note(Lang.T("Atenção: sem um atalho ativo, só é possível voltar pelos botões do monitor.", "Warning: without a working shortcut, you can only return using the monitor buttons."));
                 }
                 Note(Lang.T("Dê um nome ao aparelho ligado em cada entrada e desligue as que estão vazias.", "Name the device connected to each input and turn off the empty ones."));
                 foreach (int code in m.Inputs)
@@ -270,7 +283,7 @@ namespace Deckline
         {
             MonitorInfo m = app.CurrentMonitor();
             Head(Lang.T("Atalhos de teclado", "Keyboard shortcuts"));
-            Note(Lang.T("Clique em um campo e aperte a combinação. Backspace limpa.", "Click a field and press the combination. Backspace clears it."));
+            Note(Lang.T("Clique em um campo e pressione a combinação. Backspace limpa o campo.", "Click a field and press the combination. Backspace clears it."));
             foreach (KeyValuePair<string, string[]> h in App.HotkeyNames) if (h.Value != null) Hotkey(h.Key, Lang.T(h.Value[0], h.Value[1]));
             if (m != null)
                 foreach (int code in m.Inputs)
@@ -280,9 +293,9 @@ namespace Deckline
 
         void Sound()
         {
-            Devices(Lang.T("Saída de som", "Sound output"), Lang.T("Por onde você ouve: caixas de som, fones e monitor.", "What you listen through: speakers, headphones and monitor."), false);
-            Devices(Lang.T("Entrada de som", "Sound input"), Lang.T("O que capta a sua voz: microfones.", "What picks up your voice: microphones."), true);
-            Note(Lang.T("Os desligados somem da lista de som e do scroll do mouse. O que estiver em uso aparece sempre.", "Devices turned off here disappear from the sound list and the mouse wheel. The one in use always shows."));
+            Devices(Lang.T("Saída de som", "Sound output"), Lang.T("Dispositivos de reprodução: caixas de som, fones e monitor.", "Playback devices: speakers, headphones and monitor."), false);
+            Devices(Lang.T("Entrada de som", "Sound input"), Lang.T("Dispositivos de captação: microfones.", "Recording devices: microphones."), true);
+            Note(Lang.T("Os desativados não aparecem na lista de som nem no scroll do mouse. O que estiver em uso aparece sempre.", "Devices turned off here disappear from the sound list and the mouse wheel. The one in use always shows."));
         }
 
         void Devices(string title, string about, bool input)
@@ -403,7 +416,7 @@ namespace Deckline
                 Ui.Paint(box, TextBox.ForegroundProperty, v.Length == 0 ? "Dim" : app.FailedHotkeys.Contains(id) ? "Bad" : "Fg");
             };
             show();
-            box.GotKeyboardFocus += delegate { app.SuspendHotkeys(true); box.Text = Lang.T("aperte as teclas…", "press the keys…"); };
+            box.GotKeyboardFocus += delegate { app.SuspendHotkeys(true); box.Text = Lang.T("pressione as teclas…", "press the keys…"); };
             box.LostKeyboardFocus += delegate { app.SuspendHotkeys(false); show(); };
             box.PreviewKeyDown += delegate(object s, KeyEventArgs e)
             {

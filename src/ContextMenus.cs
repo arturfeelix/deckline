@@ -41,7 +41,7 @@ namespace Deckline
         // Fecha o Explorador desta sessao; o Windows abre outro sozinho. Se nao abrir em alguns segundos, abre aqui.
         public static void RestartExplorer()
         {
-            Pending = false;
+            Pending = false; ShortcutArrows.Applied();
             ThreadPool.QueueUserWorkItem(delegate
             {
                 try

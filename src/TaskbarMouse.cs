@@ -251,7 +251,7 @@ namespace Deckline
             bool denied = false;
             if (kill) denied = Kill(wins);
             else foreach (Win x in wins) denied |= Ask(x.Handle);
-            if (denied) Notify(Lang.T("Esse programa está aberto como administrador ou é protegido. O Windows não deixa o Deckline fechá-lo.", "This app is running as administrator or is protected. Windows does not let Deckline close it."));
+            if (denied) Notify(Lang.T("Esse programa está aberto como administrador ou é protegido. O Windows não permite que o Deckline o feche.", "This app is running as administrator or is protected. Windows does not let Deckline close it."));
         }
 
         // O mesmo pedido do X da janela: o programa ainda pode perguntar se quer salvar

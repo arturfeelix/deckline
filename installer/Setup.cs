@@ -190,6 +190,20 @@ static class Setup
         bool ours; using (RegistryKey k = Registry.CurrentUser.OpenSubKey(menu)) ours = k != null && k.GetValue(Name) != null;
         if (ours) Registry.CurrentUser.DeleteSubKeyTree(menu, false);
 
+        // Setinha dos atalhos: volta, se foi o Deckline que tirou. Pede administrador, entao nao no modo silencioso
+        try
+        {
+            bool arrows; using (RegistryKey k = Registry.CurrentUser.OpenSubKey(@"Software\Deckline")) arrows = k != null && k.GetValue("SemSetinha") != null;
+            if (arrows && !quiet)
+            {
+                var reg = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "reg.exe"), "delete \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Shell Icons\" /v 29 /f /reg:64")
+                { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden };
+                using (Process p = Process.Start(reg)) if (p != null) p.WaitForExit(10000);
+                Registry.CurrentUser.DeleteSubKeyTree(@"Software\Deckline", false);
+            }
+        }
+        catch { }
+
         foreach (string link in new[] { StartMenuLink, DesktopLink })
             if (File.Exists(link) && LinkPointsHere(link)) File.Delete(link);
         Registry.CurrentUser.DeleteSubKeyTree(UninstallKey, false);

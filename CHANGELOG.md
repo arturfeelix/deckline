@@ -6,6 +6,21 @@
 
 ## English
 
+### 1.6.0
+
+**New**
+
+- **Remove the arrow from shortcuts.** Hides the arrow Windows shows in the corner of shortcut icons, on the desktop and in folders. Shortcuts work as before. Turn it on in **Settings → Windows → Desktop**.
+  - It starts off. It is a setting of Windows itself and applies to every user of the PC, so Windows asks for administrator permission.
+  - File Explorer has to restart to apply it: Deckline shows a button for that, and it also applies after you restart the PC.
+  - Turn it off in the same place to bring the arrow back. Uninstalling Deckline also restores it, with the same permission.
+
+**Improved**
+
+- **Clearer texts throughout the program**, in Portuguese and English. Some options have new names, but they work the same way.
+
+**Updating:** if you have 1.1.0 or later, open **Settings → General → Updates** and click **Update**.
+
 ### 1.5.0
 
 **New**
@@ -95,6 +110,21 @@
 ---
 
 ## Português
+
+### 1.6.0
+
+**Novidades**
+
+- **Remover a seta dos atalhos.** Oculta a seta que o Windows exibe no canto dos ícones de atalho, na área de trabalho e nas pastas. O funcionamento dos atalhos não muda. Ative em **Configurações → Windows → Área de trabalho**.
+  - Vem desativado. É um ajuste do próprio Windows e vale para todos os usuários do PC, por isso o Windows pede permissão de administrador.
+  - O Explorador precisa ser reiniciado para aplicar: o Deckline mostra um botão para isso, e a mudança também é aplicada ao reiniciar o PC.
+  - Desative no mesmo lugar para a seta voltar. Desinstalar o Deckline também a restaura, com a mesma permissão.
+
+**Melhorias**
+
+- **Textos mais claros em todo o programa**, em português e inglês. Algumas opções mudaram de nome, mas funcionam da mesma forma.
+
+**Para atualizar:** quem tem a 1.1.0 ou mais nova abre **Configurações → Geral → Atualizações** e clica em **Atualizar**.
 
 ### 1.5.0
 

@@ -90,9 +90,9 @@ namespace Deckline
                 try
                 {
                     Read();
-                    status = Latest != null ? "" : Lang.T("Você está com a versão mais nova.", "You have the latest version.");
+                    status = Latest != null ? "" : Lang.T("Você está com a versão mais recente.", "You have the latest version.");
                 }
-                catch (Exception ex) { err = ex.Message; status = manual ? Lang.T("Não deu para procurar agora. Confira a internet e tente de novo.", "Could not check right now. Check your internet connection and try again.") : ""; }
+                catch (Exception ex) { err = ex.Message; status = manual ? Lang.T("Não foi possível procurar atualizações. Verifique a conexão e tente novamente.", "Could not check right now. Check your internet connection and try again.") : ""; }
                 Post(delegate
                 {
                     Busy = false; Status = status;
@@ -180,12 +180,12 @@ namespace Deckline
                 catch (UnauthorizedAccessException)
                 {
                     page = true;
-                    status = Lang.T("O Windows não deixou trocar o arquivo nesta pasta. A página da versão nova foi aberta no navegador.", "Windows did not allow replacing the file in this folder. The new version's page was opened in your browser.");
+                    status = Lang.T("O Windows não permitiu substituir o arquivo nesta pasta. A página da nova versão foi aberta no navegador.", "Windows did not allow replacing the file in this folder. The new version's page was opened in your browser.");
                 }
                 catch (Exception ex)
                 {
                     App.Log(ex);
-                    status = Lang.T("Não deu para baixar agora. Confira a internet e tente de novo.", "Could not download right now. Check your internet connection and try again.");
+                    status = Lang.T("Não foi possível baixar a atualização. Verifique a conexão e tente novamente.", "Could not download right now. Check your internet connection and try again.");
                 }
                 Post(delegate
                 {
@@ -203,9 +203,9 @@ namespace Deckline
                         }
                         catch (UnauthorizedAccessException)
                         {
-                            OpenPage(); status = Lang.T("O Windows não deixou trocar o arquivo nesta pasta. A página da versão nova foi aberta no navegador.", "Windows did not allow replacing the file in this folder. The new version's page was opened in your browser.");
+                            OpenPage(); status = Lang.T("O Windows não permitiu substituir o arquivo nesta pasta. A página da nova versão foi aberta no navegador.", "Windows did not allow replacing the file in this folder. The new version's page was opened in your browser.");
                         }
-                        catch (Exception ex) { App.Log(ex); status = Lang.T("Não deu para trocar a versão agora. Nada foi mudado.", "Could not replace the version right now. Nothing was changed."); }
+                        catch (Exception ex) { App.Log(ex); status = Lang.T("Não foi possível atualizar. Nada foi alterado.", "Could not replace the version right now. Nothing was changed."); }
                         Config.Set("atualizar.de", "");
                     }
                     Status = status ?? ""; Changed();

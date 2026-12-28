@@ -14,7 +14,7 @@ using System.Windows.Threading;
 
 [assembly: AssemblyTitle("Deckline")]
 [assembly: AssemblyProduct("Deckline")]
-[assembly: AssemblyVersion("1.5.0.0")]
+[assembly: AssemblyVersion("1.6.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 
 namespace Deckline
@@ -242,7 +242,7 @@ namespace Deckline
         {
             // a lista pode ter sido refeita desde que o item foi mostrado
             AudioDevice x = Audio.Devices.FirstOrDefault(y => y.Id == d.Id);
-            if (x != null && !Audio.SetDefault(x)) Tray.Balloon(host.Handle, Lang.T("O Windows não deixou trocar para ", "Windows did not allow switching to ") + x.Name + ".");
+            if (x != null && !Audio.SetDefault(x)) Tray.Balloon(host.Handle, Lang.T("O Windows não permitiu trocar para ", "Windows did not allow switching to ") + x.Name + ".");
             AudioUi();
             if (settings != null) settings.Build();      // a marca "em uso" muda de lugar
         }

@@ -21,7 +21,7 @@ namespace Deckline
         // Item das configuracoes -> nomes dos elementos dentro da barra de tarefas
         public static readonly string[][] Items = {
             new[] { "relogio", "Relógio e data", "Clock and date" },
-            new[] { "seta", "Setinha dos ícones ocultos", "Hidden icons arrow" },
+            new[] { "seta", "Seta dos ícones ocultos", "Hidden icons arrow" },
             new[] { "volume", "Volume", "Volume" },
             new[] { "rede", "Rede (Wi-Fi ou cabo)", "Network (Wi-Fi or cable)" },
             new[] { "microfone", "Aviso de microfone em uso", "Microphone in use indicator" },
