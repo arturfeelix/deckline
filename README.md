@@ -28,6 +28,7 @@ Deckline was made to give **faster, more accessible control** over things Window
 - **Monitor:** brightness and input switching (for example, from the PC to a game console) through the monitor itself, without pressing its buttons. The monitor needs DDC/CI turned on.
 - **Taskbar:** scrolling over an app's icon changes only that app's volume; middle-click closes the app. Scrolling on the left, center or right of the taskbar (empty spots and the clock included) changes the main volume or the brightness: you choose for each part.
 - **Clock:** an optional clock like the Windows one; clicking it opens the Windows calendar. You choose time, date and seconds.
+- **Weather:** an optional item with the temperature and current conditions in the city you choose; clicking it shows the forecast for the next days. Data from [Open-Meteo.com](https://open-meteo.com/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
 - **Windows tray (Windows 11):** hide the clock, the hidden icons arrow, volume, network or the microphone indicator, and drop Deckline over the tray so the Windows icons make room for it.
 - **Desktop:** double-clicking an empty spot hides or shows the icons. The arrow on shortcut icons can also be removed.
 - **Right-click menu (Windows 11):** opens the full list right away, without "Show more options".
@@ -54,13 +55,18 @@ Download one of the two options from the [Releases](../../releases/latest) page:
 
 ### How to use
 
-- **Right-click** the bar to open the menu: settings, attach to the taskbar, compact mode, arrange items.
+- **Right-click** the bar to open the menu: settings, attach to the taskbar, bar size, arrange items.
 - **Drag** the bar onto the taskbar to attach it, or anywhere on the screen to let it float.
 - In the **settings** you choose what shows, the theme, the language and how the mouse controls each item (wheel, click or your own mix).
 
 ### Privacy
 
-Deckline sends no data about you. It only goes online to ask GitHub, once a day, whether there is a new version (you can turn this off in the settings), and to download it when you click **Update**. Your settings stay on your PC, in a `Deckline.ini` file.
+Deckline has no account, ads or usage tracking. It only goes online for:
+
+- **Updates:** asks GitHub, once a day, whether there is a new version (you can turn this off in the settings), and downloads it when you click **Update**.
+- **Weather, only if you turn it on:** checks [Open-Meteo.com](https://open-meteo.com/) every 30 minutes. It sends only the city you search for and its approximate coordinates; Deckline does not detect your location.
+
+As with any website, these services see your internet address (IP). Your settings stay on your PC, in a `Deckline.ini` file.
 
 ### Building from source
 
@@ -89,6 +95,7 @@ O Deckline foi feito para dar **acesso mais rápido e acessível** a coisas que 
 - **Monitor:** brilho e troca da entrada (por exemplo, do PC para o videogame) pelo próprio monitor, sem apertar os botões dele. O monitor precisa ter a opção DDC/CI ligada.
 - **Barra de tarefas:** scroll em cima do ícone de um programa muda só o volume dele; clique do scroll fecha o programa. Scroll na esquerda, no centro ou na direita da barra de tarefas (inclusive nos espaços vazios e no relógio) muda o volume geral ou o brilho: você escolhe para cada parte.
 - **Relógio:** um relógio opcional igual ao do Windows; clicar nele abre o calendário do Windows. Você escolhe hora, data e segundos.
+- **Clima:** um item opcional com a temperatura e o tempo atual na cidade que você escolher; clicar nele mostra a previsão dos próximos dias. Dados da [Open-Meteo.com](https://open-meteo.com/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
 - **Bandeja do Windows (Windows 11):** esconda o relógio, a seta dos ícones ocultos, o volume, a rede ou o aviso do microfone, e solte o Deckline em cima da bandeja para os ícones do Windows abrirem espaço para ele.
 - **Área de trabalho:** clique duplo num espaço vazio esconde ou mostra os ícones. Também é possível remover a seta dos atalhos.
 - **Menu do botão direito (Windows 11):** abre a lista completa direto, sem "Mostrar mais opções".
@@ -115,13 +122,18 @@ Baixe na página de [versões (Releases)](../../releases/latest) uma das duas op
 
 ### Como usar
 
-- **Clique com o botão direito** na barra para abrir o menu: configurações, anexar à barra de tarefas, modo compacto, organizar os itens.
+- **Clique com o botão direito** na barra para abrir o menu: configurações, anexar à barra de tarefas, tamanho da barra, organizar os itens.
 - **Arraste** a barra para cima da barra de tarefas para anexá-la, ou para qualquer lugar da tela para deixá-la solta.
 - Nas **configurações** você escolhe o que aparece, o tema, o idioma e como o mouse controla cada item (scroll, clique ou do seu jeito).
 
 ### Privacidade
 
-O Deckline não envia nenhum dado seu. Ele só usa a internet para perguntar ao GitHub, uma vez por dia, se tem versão nova (dá para desligar nas configurações), e para baixá-la quando você clica em **Atualizar**. As suas configurações ficam no seu PC, num arquivo `Deckline.ini`.
+O Deckline não tem cadastro, anúncios nem rastreamento de uso. Ele só usa a internet para:
+
+- **Atualizações:** pergunta ao GitHub, uma vez por dia, se há versão nova (é possível desativar nas configurações) e a baixa quando você clica em **Atualizar**.
+- **Clima, somente se você ativar:** consulta a [Open-Meteo.com](https://open-meteo.com/) a cada 30 minutos. Envia apenas a cidade pesquisada e as coordenadas aproximadas dela; o Deckline não detecta a sua localização.
+
+Como em qualquer site, esses serviços veem o seu endereço de internet (IP). As suas configurações ficam no seu PC, num arquivo `Deckline.ini`.
 
 ### Compilar a partir do código
 

@@ -51,7 +51,7 @@ namespace Deckline
             var page = new DockPanel(); DockPanel.SetDock(top, Dock.Top); page.Children.Add(top); page.Children.Add(view);
             Content = page;
 
-            if (tab == "barra") { Shows(); Moves(); Steps(); }
+            if (tab == "barra") { Shows(); Climate(); Moves(); Steps(); }
             else if (tab == "som") Sound();
             else if (tab == "monitor") Monitor();
             else if (tab == "atalhos") Shortcuts();
@@ -137,6 +137,53 @@ namespace Deckline
             Toggle(Lang.T("Relógio", "Clock"), "ver.relogio", false, app.RebuildBar);
             Choice(Lang.T("O que o relógio mostra", "What the clock shows"), "relogio.mostrar", Config.Get("relogio.mostrar", "hora_data"), new[] { "hora_data", Lang.T("Hora e data", "Time and date"), "hora", Lang.T("Só a hora", "Time only"), "data", Lang.T("Só a data", "Date only") }, app.RebuildBar);
             Toggle(Lang.T("Segundos no relógio", "Seconds on the clock"), "relogio.segundos", Bar.WindowsSeconds(), app.RebuildBar);
+        }
+
+        // ---------- Clima ----------
+        string cityText = "", cityStatus = ""; List<Weather.Place> cityFound; int citySearch;
+        void Climate()
+        {
+            Head(Lang.T("Clima", "Weather"));
+            CheckBox c = Check(Lang.T("Mostrar o clima na barra", "Show the weather on the bar"), Weather.On);
+            RoutedEventHandler changed = delegate { Config.Set("ver.clima", c.IsChecked == true); app.RebuildBar(); Build(); SeeClimate(); };
+            c.Checked += changed; c.Unchecked += changed;
+            if (Weather.On)
+            {
+                Grid g = Line(Weather.City.Length > 0 ? Lang.T("Cidade: ", "City: ") + Weather.City : Lang.T("Escolha a cidade", "Choose the city"));
+                var box = new TextBox { Style = Res("Txt"), Text = cityText, Width = 170, MaxLength = 60, Margin = new Thickness(6, 0, 6, 0) };
+                System.Windows.Automation.AutomationProperties.SetName(box, Lang.T("Nome da cidade", "City name"));
+                box.TextChanged += delegate { cityText = box.Text; };
+                box.PreviewKeyDown += delegate(object s, KeyEventArgs e) { if (e.Key == Key.Enter) { e.Handled = true; FindCity(); } };
+                Put(g, 1, box); Put(g, 2, Ui.Btn(Lang.T("Buscar", "Search"), FindCity));
+                if (cityStatus.Length > 0) Note(cityStatus);
+                foreach (Weather.Place found in cityFound ?? new List<Weather.Place>())
+                {
+                    Weather.Place p = found;
+                    var t = new StackPanel(); t.Children.Add(Ui.Text(p.Name, 13, "Fg")); if (p.Detail.Length > 0) t.Children.Add(Ui.Text(p.Detail, 11, "Dim"));
+                    Button b = Ui.Btn(t, delegate { Weather.Choose(p); cityText = cityStatus = ""; cityFound = null; app.RebuildBar(); Build(); });
+                    b.HorizontalContentAlignment = HorizontalAlignment.Left; b.Margin = new Thickness(0, 2, 0, 2);
+                    System.Windows.Automation.AutomationProperties.SetName(b, p.Name + ", " + p.Detail); body.Children.Add(b);
+                }
+                Choice(Lang.T("Temperatura em", "Temperature in"), "clima.unidade", Weather.Fahrenheit ? "f" : "c", new[] { "c", "°C", "f", "°F" }, app.RebuildBar);
+            }
+            Note(Lang.T("Os dados são da Open-Meteo.com, consultada a cada 30 minutos enquanto a opção estiver ativada. O Deckline envia apenas a cidade pesquisada e as coordenadas dela.", "Data comes from Open-Meteo.com, checked every 30 minutes while this option is on. Deckline only sends the city you search for and its coordinates."));
+            climateEnd = (FrameworkElement)body.Children[body.Children.Count - 1];
+        }
+        // A cidade e os resultados ficam no meio da pagina: rola ate aparecerem
+        FrameworkElement climateEnd;
+        void SeeClimate() { Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new Action(delegate { if (tab == "barra" && climateEnd != null) climateEnd.BringIntoView(); })); }
+        public void ShowClimate() { tab = "barra"; scroll = 0; Build(); SeeClimate(); }
+
+        void FindCity()
+        {
+            string q = cityText.Trim(); if (q.Length < 2) return;
+            int mine = ++citySearch; cityFound = null; cityStatus = Lang.T("Buscando…", "Searching…"); Build();
+            Weather.Search(q, delegate(List<Weather.Place> l)
+            {
+                if (mine != citySearch || !IsLoaded) return;
+                cityFound = l; cityStatus = l == null ? Lang.T("Não foi possível buscar. Verifique a conexão e tente novamente.", "Could not search. Check your internet connection and try again.") : l.Count == 0 ? Lang.T("Nenhuma cidade encontrada com esse nome.", "No city found with that name.") : Lang.T("Selecione a cidade:", "Select the city:");
+                if (tab == "barra") { Build(); SeeClimate(); }
+            });
         }
 
         void Moves()

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -27,7 +28,7 @@ namespace Deckline
             app = a; Kind = kind; anchor = anchorPx;
             Title = "Deckline"; WindowStyle = WindowStyle.None; ResizeMode = ResizeMode.NoResize; AllowsTransparency = true;
             Background = Brushes.Transparent; ShowInTaskbar = false; Topmost = true; FontFamily = Ui.Font;
-            Width = kind == "menu" ? 250 : 340; SizeToContent = SizeToContent.Height; Left = Top = -10000;
+            Width = kind == "menu" ? 270 : 340; SizeToContent = SizeToContent.Height; Left = Top = -10000;
             UseLayoutRounding = true;
             TextOptions.SetTextFormattingMode(this, TextFormattingMode.Display);
             var frame = new Border { CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Padding = new Thickness(kind == "menu" ? 6 : 14) };
@@ -122,6 +123,7 @@ namespace Deckline
         {
             if (Kind == "audio") return string.Join("|", app.Audio.Devices.Select(d => d.Id + d.IsDefault + Config.DeviceHidden(d.Id)).ToArray()) + (AppsOpen ? "|>" + string.Join("|", apps.Select(a => a.Key).ToArray()) : "");
             if (Kind == "tela") return string.Join("|", app.Displays.Monitors.Select(m => m.Id + m.HasBrightness + m.Input + m.Inputs.Count).ToArray());
+            if (Kind == "clima") return Weather.City + (Weather.Now == null ? "" + Weather.Failed : Weather.Now.At.Ticks.ToString());
             if (Kind == "bateria") return string.Join("|", app.Battery.Items.Select(b => b.Name + b.Text + b.Charging).ToArray());
             return "";
         }
@@ -130,7 +132,7 @@ namespace Deckline
         {
             sig = Signature(); body.Children.Clear(); sliders.Clear(); mutes.Clear();
             syncing = true;
-            if (Kind == "audio") Audio(); else if (Kind == "tela") Screen(); else if (Kind == "bateria") Batteries(); else Menu();
+            if (Kind == "audio") Audio(); else if (Kind == "tela") Screen(); else if (Kind == "bateria") Batteries(); else if (Kind == "clima") Climate(); else Menu();
             syncing = false;
         }
 
@@ -326,6 +328,42 @@ namespace Deckline
             }
         }
 
+        // ---------- Clima ----------
+        void Climate()
+        {
+            Head(Weather.City, true);
+            Weather.Report r = Weather.Now;
+            if (r == null) Note(Weather.Failed ? Lang.T("Sem resposta do serviço de clima. Nova tentativa em alguns minutos.", "No response from the weather service. Trying again in a few minutes.") : Lang.T("Consultando o clima…", "Checking the weather…"));
+            else
+            {
+                Grid g = Row(Auto, Auto, Star); g.Margin = new Thickness(4, 0, 0, 10);
+                At(g, 0, Weather.Icon(r.Code, r.IsDay, 2.4));
+                TextBlock big = At(g, 1, Ui.Text(Weather.Deg(r.Temp), 30, "Fg")); big.FontWeight = FontWeights.SemiBold; big.Margin = new Thickness(14, 0, 14, 0);
+                var side = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; At(g, 2, side);
+                side.Children.Add(Ui.Text(Weather.Describe(r.Code), 13, "Fg"));
+                side.Children.Add(Ui.Text(Lang.T("Sensação de ", "Feels like ") + Weather.Deg(r.Feels), 12, "Dim"));
+                side.Children.Add(Ui.Text(Lang.T("Umidade ", "Humidity ") + r.Humidity + "%  ·  " + Lang.T("Vento ", "Wind ") + Weather.Speed(r.Wind), 12, "Dim"));
+                body.Children.Add(g);
+                var days = new StackPanel();
+                foreach (Weather.Day d in r.Days)
+                {
+                    string name = d == r.Days[0] ? Lang.T("Hoje", "Today") : Lang.Numbers.TextInfo.ToTitleCase(d.Date.ToString("dddd", Lang.Numbers).Replace("-feira", ""));
+                    Grid l = Row(Star, new GridLength(30), new GridLength(64), new GridLength(38), new GridLength(38)); l.Margin = new Thickness(0, 5, 0, 5);
+                    At(l, 0, Ui.Text(name, 13, "Fg"));
+                    System.Windows.Shapes.Path ic = At(l, 1, Weather.Icon(d.Code, true, 1.1)); ic.ToolTip = Weather.Describe(d.Code);
+                    TextBlock rain = At(l, 2, Ui.Text(d.Rain < 0 ? "" : d.Rain + "%", 12, "Dim")); rain.TextAlignment = TextAlignment.Right; rain.ToolTip = Lang.T("Chance de chuva", "Chance of rain");
+                    TextBlock min = At(l, 3, Ui.Text(Weather.Deg(d.Min), 13, "Dim")); min.TextAlignment = TextAlignment.Right; min.ToolTip = Lang.T("Mínima", "Low");
+                    TextBlock max = At(l, 4, Ui.Text(Weather.Deg(d.Max), 13, "Fg")); max.TextAlignment = TextAlignment.Right; max.ToolTip = Lang.T("Máxima", "High");
+                    days.Children.Add(l);
+                }
+                body.Children.Add(Ui.Paint(new Border { Child = days, CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 5, 12, 5) }, Border.BackgroundProperty, "Card"));
+            }
+            // A licenca dos dados (CC BY 4.0) pede o credito com link
+            string when = r == null ? "" : Lang.T("Atualizado às ", "Updated at ") + r.At.ToLocalTime().ToString("t", CultureInfo.CurrentCulture) + "  ·  ";
+            Button from = Ui.Btn(Ui.Text(when + Lang.T("Dados: Open-Meteo.com", "Data: Open-Meteo.com"), 12, "Dim"), delegate { try { System.Diagnostics.Process.Start(Weather.Site); } catch (Exception ex) { App.Log(ex); } });
+            from.Background = Brushes.Transparent; from.Margin = new Thickness(0, 8, 0, 0); body.Children.Add(from);
+        }
+
         // ---------- Bateria ----------
         void Batteries()
         {
@@ -359,8 +397,7 @@ namespace Deckline
             Item("", Lang.T("Configurações", "Settings"), app.OpenSettings);
             bool d = Config.Bool("anexada", false);
             Item(d ? "" : "", d ? Lang.T("Soltar da barra de tarefas", "Detach from the taskbar") : Lang.T("Anexar à barra de tarefas", "Attach to the taskbar"), app.ToggleDock);
-            bool k = Bar.Mode != "normal";
-            Item(k ? "\uE740" : "\uE73F", k ? Lang.T("Modo normal", "Normal mode") : Config.Get("modo.volta", "") == "ultra" ? Lang.T("Modo ultracompacto", "Ultra-compact mode") : Lang.T("Modo compacto", "Compact mode"), app.ToggleCompact);
+            Sizes();
             if (app.BarArranging)
             {
                 Item("\uE72E", Lang.T("Travar os itens da barra", "Lock the bar items"), app.ToggleArranging);
@@ -369,6 +406,24 @@ namespace Deckline
             else Item("\uE8AB", Lang.T("Organizar os itens da barra", "Arrange the bar items"), app.ToggleArranging);
             Item(app.BarHidden ? "" : "", app.BarHidden ? Lang.T("Mostrar a barra", "Show the bar") : Lang.T("Ocultar a barra", "Hide the bar"), app.ToggleBar);
             Item("", Lang.T("Sair", "Quit"), app.Quit);
+        }
+
+        // Os tres tamanhos lado a lado, com o atual em destaque
+        void Sizes()
+        {
+            var p = new StackPanel { Orientation = Orientation.Horizontal }; p.Children.Add(Ui.Icon("\uE740", 14, "Dim"));
+            TextBlock t = Ui.Text(Lang.T("Tamanho da barra", "Bar size"), 13, "Fg"); t.Margin = new Thickness(12, 0, 0, 0); p.Children.Add(t);
+            p.Margin = new Thickness(10, 8, 10, 6); body.Children.Add(p);
+            Grid g = Row(Star, Auto, Auto); g.Margin = new Thickness(8, 0, 8, 6);
+            string[] all = { "normal", Lang.T("Normal", "Normal"), "compacto", Lang.T("Compacto", "Compact"), "ultra", Lang.T("Ultracompacto", "Ultra-compact") };
+            for (int i = 0; i < all.Length; i += 2)
+            {
+                string mode = all[i]; bool on = Bar.Mode == mode;
+                Button b = At(g, i / 2, Ui.Btn(Ui.Text(all[i + 1], 12, on ? "OnAccent" : "Fg"), delegate { Dismiss(); app.SetSize(mode); }));
+                b.Padding = new Thickness(8, 6, 8, 6); b.Margin = new Thickness(i == 0 ? 0 : 4, 0, 0, 0); Ui.Paint(b, Button.BackgroundProperty, on ? "Accent" : "Track");
+                System.Windows.Automation.AutomationProperties.SetName(b, Lang.T("Tamanho da barra: ", "Bar size: ") + all[i + 1] + (on ? Lang.T(" (escolhido)", " (selected)") : ""));
+            }
+            body.Children.Add(g);
         }
 
         void Item(string glyph, string text, Action act)

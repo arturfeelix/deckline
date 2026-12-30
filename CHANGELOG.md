@@ -6,6 +6,21 @@
 
 ## English
 
+### 1.7.0
+
+**New**
+
+- **Weather on the bar.** An optional item with the temperature and an icon that follows the current conditions: sun, clouds, rain, storm. Click it to see what it feels like, humidity, wind, and the forecast for today and the next three days, with chance of rain, low and high.
+  - It starts off. Turn it on in **Settings → Bar → Weather** and search for your city. You can use °C or °F.
+  - The data comes from [Open-Meteo.com](https://open-meteo.com/), a free service that needs no account. While the weather is on, Deckline checks it every 30 minutes and sends only the city you search for and its approximate coordinates. With it off, nothing is requested.
+- **The three bar sizes in the right-click menu.** Normal, compact and ultra-compact are now side by side, with the current one highlighted. Before, the menu only switched between two of them.
+
+**Improved**
+
+- **Internet speed lines up with the other items.** The text now aligns according to its position on the bar, and the empty space beside it is gone when the bar is on the left side of the taskbar.
+
+**Updating:** if you have 1.1.0 or later, open **Settings → General → Updates** and click **Update**.
+
 ### 1.6.0
 
 **New**
@@ -110,6 +125,21 @@
 ---
 
 ## Português
+
+### 1.7.0
+
+**Novidades**
+
+- **Clima na barra.** Um item opcional com a temperatura e um ícone que acompanha o tempo atual: sol, nuvens, chuva, trovoada. Clique nele para ver a sensação térmica, a umidade, o vento e a previsão de hoje e dos próximos três dias, com chance de chuva, mínima e máxima.
+  - Vem desativado. Ative em **Configurações → Barra → Clima** e busque a sua cidade. É possível usar °C ou °F.
+  - Os dados são da [Open-Meteo.com](https://open-meteo.com/), um serviço gratuito que não exige cadastro. Com o clima ativado, o Deckline consulta o serviço a cada 30 minutos e envia apenas a cidade pesquisada e as coordenadas aproximadas dela. Com ele desativado, nada é consultado.
+- **Os três tamanhos da barra no menu do botão direito.** Normal, compacto e ultracompacto agora aparecem lado a lado, com o atual em destaque. Antes, o menu alternava apenas entre dois deles.
+
+**Melhorias**
+
+- **Velocidade da internet alinhada com os outros itens.** O texto agora se alinha conforme a posição dele na barra, e o espaço vazio ao lado não aparece mais com a barra no lado esquerdo da barra de tarefas.
+
+**Para atualizar:** quem tem a 1.1.0 ou mais nova abre **Configurações → Geral → Atualizações** e clica em **Atualizar**.
 
 ### 1.6.0
 

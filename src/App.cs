@@ -14,7 +14,7 @@ using System.Windows.Threading;
 
 [assembly: AssemblyTitle("Deckline")]
 [assembly: AssemblyProduct("Deckline")]
-[assembly: AssemblyVersion("1.6.0.0")]
+[assembly: AssemblyVersion("1.7.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 
 namespace Deckline
@@ -120,6 +120,7 @@ namespace Deckline
             TrayHider.Apply();
             Updater.Post = delegate(Action a) { Dispatcher.BeginInvoke(a); };
             Updater.Quit = Quit;
+            Weather.Changed = delegate { bar.UpdateWeather(); SyncPanel("clima"); };
             Updater.Changed = UpdateChanged;
             string updated = Updater.AfterUpdate();
             if (updated != null) Tray.Balloon(host.Handle, updated);
@@ -159,6 +160,7 @@ namespace Deckline
             if (++sinceTrim >= 600) { sinceTrim = 0; TrimSoon(); }
             // Versao nova: a primeira olhada um minuto e meio depois de abrir, depois de hora em hora (o GitHub so e consultado uma vez por dia)
             if (++updateTicks == 90 || updateTicks % 3600 == 0) Updater.Maybe();
+            Weather.Tick();
             if (refreshDisplaysIn > 0 && --refreshDisplaysIn == 0) Displays.Refresh();
             if (trayHiderIn > 0 && --trayHiderIn == 0) TrayHider.Restart();
             bar.Tick();
@@ -337,10 +339,10 @@ namespace Deckline
 
         public void ToggleDock() { Config.Set("anexada", !Config.Bool("anexada", false)); RebuildBar(); if (settings != null) settings.Build(); }
         // Pelo menu: vai para o normal e volta para o compacto que estava em uso
-        public void ToggleCompact()
+        public void SetSize(string mode)
         {
-            string m = Bar.Mode; if (m != "normal") Config.Set("modo.volta", m);
-            Config.Set("modo", m != "normal" ? "normal" : Config.Get("modo.volta", "") == "ultra" ? "ultra" : "compacto"); RebuildBar();
+            if (Bar.Mode == mode) return;
+            Config.Set("modo", mode); RebuildBar();
             if (settings != null) settings.Build();
         }
         public void RebuildBar() { ClosePanel(); bar.Rebuild(); }
@@ -357,6 +359,12 @@ namespace Deckline
             if (kind == "tela") Displays.RefreshValues();
             if (kind == "bateria") Battery.Poke();
             OpenPanel(kind, r);
+        }
+        // Sem cidade escolhida, o clique leva direto para a escolha
+        public void ShowWeather(FrameworkElement at)
+        {
+            if (Weather.City.Length > 0) { ShowPanel("clima", at); return; }
+            OpenSettings(); if (settings != null) settings.ShowClimate();
         }
         public void ShowMenu()
         {

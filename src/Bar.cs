@@ -205,12 +205,21 @@ namespace Deckline
                 ram = Usage();
                 nextId = "ram"; Tight(Add(row, Named(Ui.Icon("\uEEA0", 15, "Ram"), "RAM", ram), "", null, app.OpenTaskManager));
             }
+            netLines = null;
             if (Config.Bool("ver.rede", true))
             {
                 down = Small(); up = Small(); Ui.Paint(down, TextBlock.ForegroundProperty, "DownN"); Ui.Paint(up, TextBlock.ForegroundProperty, "UpN");
                 var g = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
                 g.Children.Add(Speed("↓", down, "Down")); g.Children.Add(Speed("↑", up, "Up"));
-                nextId = "rede"; Add(row, g, Lang.T("Internet agora: ↓ download, ↑ upload", "Internet now: ↓ download, ↑ upload"), null, app.OpenTaskManager);
+                FrameworkElement net = g;
+                if (!vertical)
+                {
+                    // O texto tem a largura dele; uma linha invisivel reserva o espaco de "12,3 MB/s" e a barra nao muda de tamanho
+                    foreach (TextBlock t in new[] { down, up }) { t.Width = double.NaN; t.MaxWidth = 48; }
+                    netRoom = Small(); netFresh = true; StackPanel room = Speed("↓", netRoom, "Down"); room.Visibility = Visibility.Hidden;
+                    var box = new Grid { VerticalAlignment = VerticalAlignment.Center }; box.Children.Add(room); box.Children.Add(g); net = box; netLines = g;
+                }
+                nextId = "rede"; Add(row, net, Lang.T("Internet agora: ↓ download, ↑ upload", "Internet now: ↓ download, ↑ upload"), null, app.OpenTaskManager);
             }
             if (Config.Bool("ver.bateria", true) || Config.Bool("ver.fone", true) || Config.Bool("ver.mouse", true))
             {
@@ -260,6 +269,15 @@ namespace Deckline
                 if (ultra) { Tight((Border)inputSeg); ((TextBlock)p.Children[0]).FontSize = 14; }
             }
 
+            weatherTxt = null;
+            if (Weather.On)
+            {
+                weatherTxt = Usage(); weatherIcon = Weather.Icon(3, true, 1);
+                var w = new StackPanel { Orientation = Orientation.Horizontal }; w.Children.Add(weatherIcon); w.Children.Add(weatherTxt);
+                nextId = "clima"; weatherSeg = Add(row, ultra ? Mini(w) : Stand(w), "", null, delegate { app.ShowWeather(weatherSeg); });
+                Tight(weatherSeg); UpdateWeather();
+            }
+
             if (Config.Bool("ver.relogio", false))
             {
                 // Igual ao relogio do Windows: hora em cima, data embaixo, no formato escolhido nas configuracoes do Windows
@@ -290,7 +308,7 @@ namespace Deckline
 
 // ---------- Ordem dos itens ----------
 
-        public static readonly string[] DefaultOrder = { "rede", "cpu", "gpu", "ram", "bateria", "brilho", "vol", "entrada", "mic", "som", "relogio" };
+        public static readonly string[] DefaultOrder = { "rede", "cpu", "gpu", "ram", "bateria", "brilho", "vol", "entrada", "mic", "som", "clima", "relogio" };
         public bool Arranging;                  // destravada pelo menu: arrastar muda a ordem, clique e scroll nao fazem nada
         string nextId; FrameworkElement moving;
 
@@ -301,7 +319,7 @@ namespace Deckline
             return l;
         }
         // Grupo de cada item: a divisoria aparece onde o grupo muda
-        static int Group(object id) { string s = id as string; return s == "relogio" ? 3 : s == "bateria" ? 1 : s == "brilho" || s == "vol" || s == "som" || s == "mic" || s == "entrada" ? 2 : 0; }
+        static int Group(object id) { string s = id as string; return s == "relogio" || s == "clima" ? 3 : s == "bateria" ? 1 : s == "brilho" || s == "vol" || s == "som" || s == "mic" || s == "entrada" ? 2 : 0; }
 
         void Arrange()
         {
@@ -312,10 +330,42 @@ namespace Deckline
             Lines();
         }
 
+        // A internet encosta no lado onde estao os outros itens, para a sobra do numero curto nao abrir um buraco no meio da barra.
+        // Entre dois itens, fica no centro
+        StackPanel netLines; TextBlock netRoom; bool netFixed = true; double netMax; int netCalm; bool netFresh;
+        void AlignNet()
+        {
+            if (netLines == null) return;
+            List<string> ids = row.Children.OfType<FrameworkElement>().Where(x => x.Tag is string && x.Visibility == Visibility.Visible).Select(x => (string)x.Tag).ToList();
+            int i = ids.IndexOf("rede"); if (i < 0) return;
+            HorizontalAlignment side = i == 0 && ids.Count > 1 ? HorizontalAlignment.Right : i == ids.Count - 1 ? HorizontalAlignment.Left : HorizontalAlignment.Center;
+            foreach (FrameworkElement line in netLines.Children) line.HorizontalAlignment = side;
+            // A sobra so pode ficar reservada na ponta livre da barra. Na ponta presa (perto da borda da tela ou do relogio) ela apareceria
+            bool left = !docked || Config.Int("anexada.esq", -1) >= 0;
+            netFixed = side == HorizontalAlignment.Right ? !left : side == HorizontalAlignment.Left && left && docked;
+            FitNet();
+        }
+
+        // Sem espaco reservado, a largura acompanha o numero: cresce na hora e so diminui depois de 20 segundos, para a barra nao ficar se mexendo
+        const double NetLeast = 36;     // cabe "99 KB/s"
+        void FitNet()
+        {
+            if (netLines == null) return;
+            if (netFixed) { netRoom.Width = 48; netMax = 0; netCalm = 0; return; }
+            double need = NetLeast;
+            foreach (TextBlock t in new[] { down, up }) { t.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity)); need = Math.Max(need, Math.Ceiling(t.DesiredSize.Width - t.Margin.Left)); }
+            need = Math.Min(48, need);
+            // Barra recem-montada: ja nasce na medida, sem esperar
+            if (netFresh || need >= netRoom.Width) { netFresh = false; netRoom.Width = need; netMax = 0; netCalm = 0; return; }
+            netMax = Math.Max(netMax, need);
+            if (++netCalm >= 20) { netRoom.Width = netMax; netMax = 0; netCalm = 0; }
+        }
+
         // Refaz as divisorias entre itens visiveis de grupos diferentes
         void Lines()
         {
             if (row == null) return;
+            AlignNet();
             foreach (UIElement d in row.Children.OfType<Border>().Where(x => x.Tag == null).ToList()) row.Children.Remove(d);
             if (Arranging) return;             // organizando, sem divisorias: fica claro o que e cada item
             FrameworkElement prev = null;
@@ -486,6 +536,19 @@ namespace Deckline
 
         // ---------- Atualizacao ----------
 
+        TextBlock weatherTxt; System.Windows.Shapes.Path weatherIcon; Border weatherSeg;
+        public void UpdateWeather()
+        {
+            if (weatherTxt == null) return;
+            Weather.Report r = Weather.Now; string tip;
+            if (Weather.City.Length == 0) tip = Lang.T("Clima: nenhuma cidade escolhida\nClique: escolher a cidade", "Weather: no city selected\nClick: choose the city");
+            else if (r == null) tip = Weather.City + "\n" + (Weather.Failed ? Lang.T("Sem resposta do serviço de clima. Nova tentativa em alguns minutos.", "No response from the weather service. Trying again in a few minutes.") : Lang.T("Consultando o clima…", "Checking the weather…"));
+            else tip = Weather.City + ": " + Weather.Deg(r.Temp) + ", " + Weather.Describe(r.Code).ToLower() + Lang.T("\nClique: previsão dos próximos dias", "\nClick: forecast for the next days");
+            Ui.Put(weatherTxt, r == null ? "—" : Weather.Deg(r.Temp));
+            Weather.Draw(weatherIcon, r == null ? 3 : r.Code, r == null || r.IsDay);
+            if (!Arranging) weatherSeg.ToolTip = tip;
+        }
+
         public void UpdateStats()
         {
             SysStats s = app.Stats;
@@ -508,7 +571,7 @@ namespace Deckline
                 Heat(gpu, app.Temps.Gpu, "Gpu"); Tint(gpu, "Gpu", g);
                 Tip(gpu, Lang.T("Placa de vídeo", "Graphics card") + (g < 0 ? "" : ": " + g + Lang.T("% em uso", "% in use")) + "\n" + Lang.T("Temperatura: ", "Temperature: ") + (t < 0 ? Lang.T("sem leitura nesta placa", "no reading on this card") : t + " °C") + "\n" + Lang.T("Clique: Gerenciador de Tarefas", "Click: Task Manager"));
             }
-            if (down != null) { Ui.Put(down, Short(SysStats.Speed(s.Down))); Ui.Put(up, Short(SysStats.Speed(s.Up))); }
+            if (down != null) { Ui.Put(down, Short(SysStats.Speed(s.Down))); Ui.Put(up, Short(SysStats.Speed(s.Up))); AlignNet(); }
         }
 
         // Dica que continua se atualizando enquanto o mouse esta parado em cima

@@ -45,7 +45,7 @@ namespace Deckline
         // Instalacao nova (nenhuma configuracao ainda): a disposicao escolhida pelo autor. A ordem vem de Bar.DefaultOrder
         static void FirstLayout()
         {
-            foreach (string kv in "disposicao=1 modo=ultra modo.volta=ultra anexada=1 anexada.esq=-1 anexada.dist=6 ver.mic=0 ver.mouse=0".Split(' '))
+            foreach (string kv in "disposicao=1 modo=ultra anexada=1 anexada.esq=-1 anexada.dist=6 ver.mic=0 ver.mouse=0".Split(' '))
             {
                 int i = kv.IndexOf('='); map[kv.Substring(0, i)] = kv.Substring(i + 1);
             }
